@@ -1,0 +1,25 @@
+plugins {
+    id 'java-library'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+def androidJar = System.getenv('ANDROID_SDK') ?: (System.getProperty('user.home') + '/Android/Sdk')
+def jar = new File(androidJar, 'platforms/android-34/android.jar')
+
+dependencies {
+    api project(':sdk:api')
+    // Android framework for SmsManager/intents only; never on the test runtime.
+    compileOnly files(jar)
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.withType(Test).configureEach {
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}

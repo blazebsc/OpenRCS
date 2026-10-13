@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.openrcs.messenger;
+
+import android.app.Application;
+
+import org.openrcs.sdk.BackendReport;
+import org.openrcs.sdk.SmsClient;
+import org.openrcs.transport.sms.AndroidSmsSender;
+
+import java.util.Collections;
+
+/** Process-wide SDK wiring. No UI code here. */
+public class OpenRcsApp extends Application {
+
+    private SmsClient smsClient;
+    private AndroidSmsSender smsSender;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        smsSender = new AndroidSmsSender(this);
+        smsClient = new SmsClient(smsSender);
+    }
+
+    public SmsClient smsClient() {
+        return smsClient;
+    }
+
+    public AndroidSmsSender smsSender() {
+        return smsSender;
+    }
+
+    /** Honest backend report: SMS when the role can be held, RCS never unproven. */
+    public BackendReport backendReport(boolean smsRoleHeld) {
+        if (smsRoleHeld) {
+            return new BackendReport(
+                    Collections.singleton(BackendReport.Backend.SMS),
+                    "No RCS backend on this device (needs on-device probe; "
+                            + "direct RCS requires system privilege).");
+        }
+        return new BackendReport(Collections.<BackendReport.Backend>emptySet(),
+                "Default SMS role not held.");
+    }
+}

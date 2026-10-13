@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.openrcs.engine;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -12,7 +13,22 @@ import java.util.Map;
  */
 public final class CpimParser {
 
-    public record CpimMessage(Map<String, String> headers, String body) {
+    public static final class CpimMessage {
+        private final Map<String, String> headers;
+        private final String body;
+
+        CpimMessage(Map<String, String> headers, String body) {
+            this.headers = headers;
+            this.body = body;
+        }
+
+        public Map<String, String> headers() {
+            return headers;
+        }
+
+        public String body() {
+            return body;
+        }
     }
 
     private CpimParser() {
@@ -46,6 +62,8 @@ public final class CpimParser {
         if (headers.isEmpty()) {
             throw new IllegalArgumentException("CPIM message has no headers");
         }
-        return new CpimMessage(Map.copyOf(headers), normalized.substring(split + 2));
+        return new CpimMessage(
+                Collections.unmodifiableMap(new LinkedHashMap<>(headers)),
+                normalized.substring(split + 2));
     }
 }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.openrcs.model;
 
-import java.util.EnumSet;
-import java.util.Objects;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -10,7 +10,7 @@ import java.util.Set;
  * absence of evidence is reported as absence, so the UI cannot show RCS
  * features a backend did not confirm.
  */
-public record ContactCapabilities(String address, boolean rcsAvailable, Set<Capability> features) {
+public final class ContactCapabilities {
 
     public enum Capability {
         CHAT_1TO1,
@@ -21,15 +21,38 @@ public record ContactCapabilities(String address, boolean rcsAvailable, Set<Capa
         REACTION
     }
 
-    public ContactCapabilities {
-        Objects.requireNonNull(address, "address");
-        features = Set.copyOf(Objects.requireNonNull(features, "features"));
+    private final String address;
+    private final boolean rcsAvailable;
+    private final Set<Capability> features;
+
+    public ContactCapabilities(String address, boolean rcsAvailable, Set<Capability> features) {
+        if (address == null) {
+            throw new IllegalArgumentException("address must not be null");
+        }
+        if (features == null) {
+            throw new IllegalArgumentException("features must not be null");
+        }
         if (!rcsAvailable && !features.isEmpty()) {
             throw new IllegalArgumentException("unavailable contact must not list features");
         }
+        this.address = address;
+        this.rcsAvailable = rcsAvailable;
+        this.features = Collections.unmodifiableSet(new HashSet<>(features));
+    }
+
+    public String address() {
+        return address;
+    }
+
+    public boolean rcsAvailable() {
+        return rcsAvailable;
+    }
+
+    public Set<Capability> features() {
+        return features;
     }
 
     public static ContactCapabilities unknown(String address) {
-        return new ContactCapabilities(address, false, EnumSet.noneOf(Capability.class));
+        return new ContactCapabilities(address, false, Collections.<Capability>emptySet());
     }
 }

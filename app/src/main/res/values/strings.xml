@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenRCS Messenger</string>
+    <string name="request_sms_role">OpenRCS needs to be your default SMS app to send and receive texts.</string>
+    <string name="make_default">Make default</string>
+    <string name="no_sms_role">Not the default SMS app — sending is disabled.</string>
+    <string name="type_message">Type a message</string>
+    <string name="send">Send</string>
+    <string name="rcs_unavailable">RCS unavailable: %1$s</string>
+    <string name="transport_sms">SMS</string>
+</resources>

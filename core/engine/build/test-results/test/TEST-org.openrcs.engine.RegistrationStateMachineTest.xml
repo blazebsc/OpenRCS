@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.openrcs.engine.RegistrationStateMachineTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-13T08:53:13" hostname="cachyos-btw" time="0.003">
+<testsuite name="org.openrcs.engine.RegistrationStateMachineTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-13T09:13:20" hostname="cachyos-btw" time="0.003">
   <properties/>
   <testcase name="illegalEventsAreRejectedWithoutStateChange" classname="org.openrcs.engine.RegistrationStateMachineTest" time="0.001"/>
   <testcase name="exhaustingAttemptsFailsTerminally" classname="org.openrcs.engine.RegistrationStateMachineTest" time="0.0"/>

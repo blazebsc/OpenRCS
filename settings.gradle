@@ -1,6 +1,25 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
 rootProject.name = 'openrcs'
 
-// Milestone A skeleton. Android app/SDK modules land in Milestone B;
-// only dependency-free JVM modules live here so logic is unit-testable.
 include 'core:model'
 include 'core:engine'
+include 'sdk:api'
+include 'transport:sms'
+include 'transport:rcs-direct'
+include 'app'
+include 'samples:basic'

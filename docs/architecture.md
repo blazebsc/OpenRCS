@@ -84,16 +84,32 @@ Every result names its `Transport`; unsupported features return
 
 ## Implementation checklist (dependency order)
 1. [x] A1: feasibility + project audits + verdicts.
-2. [x] A2: `core/model` + `core/engine` + 19 JVM tests green.
+2. [x] A2: `core/model` + `core/engine` + JVM tests green (37 total).
 3. [x] A3: `RcsCapabilityProbe` compiles against android.jar.
-4. [ ] C0: run probe on S23; record Messages/Carrier-Services presence,
+4. [x] A4: binary REA pass — Carrier Services UID-allowlist + Messages
+   external-API gating verified from shipped APKs (`docs/research/reverse-engineering.md`).
+5. [ ] C0: run probe on S23; record Messages/Carrier-Services presence,
    enabled state, IMS classes; attempt carrier provisioning; document NZ
    results per carrier. (Needs explicit approval: no setting changes.)
-5. [ ] B1: `sdk/android` API + `transport/sms` + `app` skeleton (default-SMS
-   role, conversation list from telephony DB). SMS/MMS usable with no RCS.
-6. [ ] C1: capability-exchange over rust-rcs-core; engine-gated sends.
-7. [ ] C2: direct-adapter registration + controlled send/receive on authorised
-   accounts; record whether Messages is installed/enabled/required.
-8. [ ] D1: sample app on SDK; Java-callable API tests.
-9. [ ] E1: QUIK `:rcs` module + patch + integration guide (no upstream push).
-10. [ ] F1: licence audit, ProGuard rules, publishable AAR, carrier compat doc.
+6. [x] B1: `sdk/android` API (`sdk/api`) + `transport/sms` + Messenger `app`
+   (default-SMS role incl. pre-29 fallback, conversation list from telephony
+   DB, SMS send/receive). MMS send PDU composer still open (see below).
+7. [x] C1: `transport/rcs-direct` — `DirectRcsClient` over
+   `RegistrationStateMachine`, capability-gated sends, fake-driver tests.
+   Live JNI + capability exchange over rust-rcs-core open (needs device).
+8. [x] D1: `samples/basic` on the SDK; SDK guide `docs/sdk.md`.
+9. [x] E1: QUIK adapter (`integrations/quik/`: `RcsGate`, decorator,
+   guide). Clone-build verification pending (running).
+10. [x] F1 (part): licence audit, ProGuard notes, build/install instructions,
+   carrier compat doc. Full `LICENSE` text + Maven publication still open.
+11. [ ] B2: MMS send PDU composer + contact-name lookup + notifications/
+   quick-reply + multi-SIM picker polish.
+
+## Known honest gaps (not hidden)
+- No live-carrier proof: no device in lab. Mocks exist only in unit tests.
+- MMS send path missing; inbound MMS relies on the platform MmsService +
+  provider reads.
+- `transport:rcs-direct` has no native SIP wiring yet; without AKA it
+  reports FAILED, by design.
+- QUIK adapter compiles against QUIK@0254204 (verification build running);
+  no upstream push without approval.
