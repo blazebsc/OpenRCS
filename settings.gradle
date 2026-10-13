@@ -1,0 +1,6 @@
+rootProject.name = 'openrcs'
+
+// Milestone A skeleton. Android app/SDK modules land in Milestone B;
+// only dependency-free JVM modules live here so logic is unit-testable.
+include 'core:model'
+include 'core:engine'
