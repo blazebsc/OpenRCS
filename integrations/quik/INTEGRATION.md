@@ -45,3 +45,13 @@ files below are GPL-3.0 too and must NOT be copied into the Apache-2.0 core.
 
 ## Do not
 Push to QUIK upstream, open PRs, or publish a fork without explicit approval.
+
+## Verification (2026-10-13, local scratch clone only)
+`quik-sms/quik@0254204` + the two adapter files + AppModule rebind +
+composite `includeBuild('../OpenRCS')` + `implementation 'org.openrcs:sdk-api'`:
+`:data:assembleDebug` **BUILD SUCCESSFUL**, Dagger factories generated for
+both classes. Environment notes (clone-only, not part of the patch): Gradle
+8.10.2 (QUIK wrapper 8.2 predates the composite's AGP requirement), JDK 17
+(Kotlin 1.7 kapt vs module walls), kapt `--add-opens jdk.compiler/*` in the
+clone's `gradle.properties`. With `provideRcsClient() = null` the gate always
+falls through — stock SMS/MMS behaviour preserved by construction.
