@@ -83,5 +83,21 @@
                 <action android:name="org.openrcs.transport.sms.SMS_SENT" />
             </intent-filter>
         </receiver>
+
+        <!-- RESPOND_VIA_MESSAGE (missed-call quick reply); required for
+             default-SMS eligibility. -->
+        <service
+            android:name=".RespondViaMessageService"
+            android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="smsto" />
+                <data android:scheme="sms" />
+                <data android:scheme="mmsto" />
+                <data android:scheme="mms" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
