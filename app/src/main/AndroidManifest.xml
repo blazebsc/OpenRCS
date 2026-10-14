@@ -84,6 +84,14 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".DeliveredReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.openrcs.transport.sms.SMS_DELIVERED" />
+            </intent-filter>
+        </receiver>
+
         <!-- RESPOND_VIA_MESSAGE (missed-call quick reply); required for
              default-SMS eligibility. -->
         <service

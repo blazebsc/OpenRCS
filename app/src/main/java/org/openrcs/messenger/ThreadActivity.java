@@ -54,8 +54,12 @@ public class ThreadActivity extends AppCompatActivity {
                 if (result instanceof MessagingResult.Failure) {
                     MessagingResult.Failure<Message> failure =
                             (MessagingResult.Failure<Message>) result;
+                    android.util.Log.d("OpenRCS-Send",
+                            "failed: " + failure.error() + " " + failure.detail());
                     Toast.makeText(ThreadActivity.this,
                             failure.error() + ": " + failure.detail(), Toast.LENGTH_LONG).show();
+                } else {
+                    android.util.Log.d("OpenRCS-Send", "sent id=" + id);
                 }
             });
         }
@@ -107,6 +111,10 @@ public class ThreadActivity extends AppCompatActivity {
 
     private void refresh() {
         adapter.setRows(store.messages(threadId));
+        String address = store.threadAddress(threadId);
+        String who = new ContactNames().displayName(getContentResolver(), address);
+        TextView peer = findViewById(R.id.peer);
+        peer.setText(who == null ? "" : who);
     }
 
     private void send() {
@@ -115,6 +123,7 @@ public class ThreadActivity extends AppCompatActivity {
             return;
         }
         String to = store.threadAddress(threadId);
+        android.util.Log.d("OpenRCS-Send", "thread=" + threadId + " to=" + (to == null ? "null" : "set"));
         if (to == null) {
             Toast.makeText(this, "No recipient on this thread", Toast.LENGTH_LONG).show();
             return;

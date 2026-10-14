@@ -27,4 +27,8 @@ public interface ProvisioningDriver {
         return CompletableFuture.completedFuture(MessagingResult.failure(
                 org.openrcs.model.MessagingError.UNSUPPORTED, "driver has no send path"));
     }
+
+    /** Native drivers call back inbound events here. Default ignores them. */
+    default void setInbound(RcsInbound inbound) {
+    }
 }

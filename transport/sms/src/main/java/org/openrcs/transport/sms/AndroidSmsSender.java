@@ -36,7 +36,7 @@ public final class AndroidSmsSender implements SmsClient.Sender {
 
     public static final String ACTION_SENT = "org.openrcs.transport.sms.SMS_SENT";
     public static final String ACTION_DELIVERED = "org.openrcs.transport.sms.SMS_DELIVERED";
-    static final String EXTRA_MESSAGE_ID = "openrcs.message_id";
+    public static final String EXTRA_MESSAGE_ID = "openrcs.message_id";
 
     private static final class PendingSend {
         final Message message;
@@ -63,10 +63,18 @@ public final class AndroidSmsSender implements SmsClient.Sender {
         CompletableFuture<MessagingResult<Message>> future = new CompletableFuture<>();
         pending.put(message.id(), new PendingSend(message, future));
         try {
-            SmsManager manager = context.getSystemService(SmsManager.class);
-            if (manager == null) {
-                throw new IllegalStateException("no SmsManager");
+            SmsManager manager;
+            if (subscriptionId == android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                manager = SmsManager.getDefault();
+            } else {
+                try {
+                    manager = SmsManager.getSmsManagerForSubscriptionId(subscriptionId);
+                } catch (IllegalArgumentException e) {
+                    manager = SmsManager.getDefault();
+                }
             }
+            android.util.Log.d("OpenRCS-Send", "sub=" + subscriptionId
+                    + " parts via " + manager.getSubscriptionId());
             ArrayList<String> parts = manager.divideMessage(message.body());
             ArrayList<PendingIntent> sent = new ArrayList<>(parts.size());
             ArrayList<PendingIntent> delivered = new ArrayList<>(parts.size());
@@ -84,6 +92,15 @@ public final class AndroidSmsSender implements SmsClient.Sender {
                 delivered.add(PendingIntent.getBroadcast(context, i, deliveredIntent, flags));
             }
             String address = message.sender().address();
+            boolean wellFormed = android.telephony.PhoneNumberUtils.isWellFormedSmsAddress(address);
+            android.util.Log.d("OpenRCS-Send", "addrLen=" + (address == null ? -1 : address.length())
+                    + " wellFormed=" + wellFormed);
+            if (!wellFormed) {
+                pending.remove(message.id());
+                future.complete(MessagingResult.failure(
+                        MessagingError.TRANSPORT_FAILURE, "malformed recipient address"));
+                return future;
+            }
             if (parts.size() == 1) {
                 manager.sendTextMessage(address, null, parts.get(0), sent.get(0), delivered.get(0));
             } else {
@@ -105,6 +122,10 @@ public final class AndroidSmsSender implements SmsClient.Sender {
     public final BroadcastReceiver sentReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context ctx, Intent intent) {
+            android.util.Log.d("OpenRCS-Send", "sentPI id="
+                    + intent.getStringExtra(EXTRA_MESSAGE_ID)
+                    + " result=" + getResultCode()
+                    + " pending=" + pending.containsKey(intent.getStringExtra(EXTRA_MESSAGE_ID)));
             onSentResult(intent.getStringExtra(EXTRA_MESSAGE_ID), getResultCode());
         }
     };
@@ -113,20 +134,43 @@ public final class AndroidSmsSender implements SmsClient.Sender {
         @Override
         public void onReceive(Context ctx, Intent intent) {
             // Delivery is informational; the send future completes at SENT.
+            android.util.Log.d("OpenRCS-Send", "deliveredPI id="
+                    + intent.getStringExtra(EXTRA_MESSAGE_ID) + " result=" + getResultCode());
         }
     };
 
-    void onSentResult(String messageId, int resultCode) {
+    public void onSentResult(String messageId, int resultCode) {
+        android.util.Log.d("OpenRCS-Send", "sentPI id=" + messageId
+                + " result=" + resultCode + " pending=" + pending.containsKey(messageId));
         PendingSend send = pending.remove(messageId);
         if (send == null) {
             return;
         }
         if (resultCode == Activity.RESULT_OK) {
+            writeSentToProvider(send.message);
             send.future.complete(MessagingResult.success(
                     send.message.withStatus(MessageStatus.SENT), Transport.SMS));
         } else {
             send.future.complete(MessagingResult.failure(
                     MessagingError.TRANSPORT_FAILURE, "sent result=" + resultCode));
+        }
+    }
+
+    public void onDeliveredResult(String messageId, int resultCode) {
+        android.util.Log.d("OpenRCS-Send", "deliveredPI id=" + messageId
+                + " result=" + resultCode);
+    }
+
+    /** Default SMS apps persist outbound SMS themselves; otherwise history loses them. */
+    private void writeSentToProvider(Message message) {
+        try {
+            android.content.ContentValues values = new android.content.ContentValues();
+            values.put(android.provider.Telephony.Sms.ADDRESS, message.sender().address());
+            values.put(android.provider.Telephony.Sms.BODY, message.body());
+            values.put(android.provider.Telephony.Sms.DATE, System.currentTimeMillis());
+            context.getContentResolver().insert(android.provider.Telephony.Sms.Sent.CONTENT_URI, values);
+        } catch (SecurityException | IllegalArgumentException e) {
+            android.util.Log.d("OpenRCS-Send", "provider write failed: " + e);
         }
     }
 

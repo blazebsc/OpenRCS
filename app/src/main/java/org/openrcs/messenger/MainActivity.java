@@ -36,6 +36,10 @@ public class MainActivity extends AppCompatActivity {
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                     result -> refresh());
 
+    private final ActivityResultLauncher<String[]> contactsRequest =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
+                    result -> refreshList());
+
     private final ContentObserver observer =
             new ContentObserver(new Handler(Looper.getMainLooper())) {
                 @Override
@@ -53,13 +57,17 @@ public class MainActivity extends AppCompatActivity {
         rcsBanner = findViewById(R.id.rcsBanner);
         RecyclerView list = findViewById(R.id.conversations);
         list.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new ConversationAdapter(threadId -> {
+        adapter = new ConversationAdapter(this, threadId -> {
             Intent intent = new Intent(this, ThreadActivity.class);
             intent.putExtra(ThreadActivity.EXTRA_THREAD_ID, threadId);
             startActivity(intent);
         });
         list.setAdapter(adapter);
         getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer);
+        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            contactsRequest.launch(new String[]{android.Manifest.permission.READ_CONTACTS});
+        }
     }
 
     @Override

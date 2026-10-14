@@ -22,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * of pretending. Capability-gated sends: unconfirmed recipients get
  * UNSUPPORTED, never a faked success.
  */
-public final class DirectRcsClient implements RcsClient {
+public final class DirectRcsClient implements RcsClient, RcsInbound {
 
     private final boolean akaAvailable;
     private final ProvisioningDriver driver;
@@ -36,6 +36,7 @@ public final class DirectRcsClient implements RcsClient {
         this.akaAvailable = akaAvailable;
         this.driver = driver;
         this.machine = new RegistrationStateMachine(maxAttempts);
+        driver.setInbound(this);
     }
 
     @Override
@@ -139,6 +140,35 @@ public final class DirectRcsClient implements RcsClient {
     private void notifyStatus(String id, MessageStatus status) {
         for (RcsListener listener : listeners) {
             listener.onMessageStatusChanged(id, status);
+        }
+    }
+
+    // RcsInbound: native-layer callbacks. State mapping is the one observed
+    // in RustyRcs (1 == registered); anything else is logged and ignored
+    // until verified live against a real backend.
+
+    @Override
+    public void onStateChanged(int nativeState) {
+        if (nativeState == 1 && machine.state() == RegistrationState.REGISTERING) {
+            machine.onEvent(Event.REGISTERED_OK);
+            notifyState();
+        }
+    }
+
+    @Override
+    public void onMessageReceived(int serviceType, String contactUri, String contentType,
+            String contentBody, String imdnMessageId, String date) {
+        if (contactUri == null) {
+            return;
+        }
+        Message message = new Message(
+                imdnMessageId == null ? java.util.UUID.randomUUID().toString() : imdnMessageId,
+                contactUri,
+                new org.openrcs.model.Participant(contactUri, null),
+                contentBody, System.currentTimeMillis(),
+                org.openrcs.model.Transport.RCS, MessageStatus.QUEUED, null);
+        for (RcsListener listener : listeners) {
+            listener.onMessageReceived(message);
         }
     }
 }

@@ -23,12 +23,15 @@ public final class ConversationStore {
 
     public static final class ConversationRow {
         public final long threadId;
+        public final String address;
         public final String snippet;
         public final long dateMillis;
         public final int messageCount;
 
-        ConversationRow(long threadId, String snippet, long dateMillis, int messageCount) {
+        ConversationRow(long threadId, String address, String snippet, long dateMillis,
+                int messageCount) {
             this.threadId = threadId;
+            this.address = address;
             this.snippet = snippet;
             this.dateMillis = dateMillis;
             this.messageCount = messageCount;
@@ -95,9 +98,8 @@ public final class ConversationStore {
             while (cursor.moveToNext()) {
                 long threadId = threadCol >= 0 ? cursor.getLong(threadCol)
                         : cursor.getLong(idCol);
-                // ponytail: one snippet query per thread; fine for list sizes, batch if slow.
-                out.add(new ConversationRow(threadId, latestSnippet(threadId),
-                        cursor.getLong(dateCol), -1));
+                // ponytail: one summary query per thread; fine for list sizes, batch if slow.
+                out.add(summarize(threadId, cursor.getLong(dateCol)));
             }
         } catch (SecurityException | SQLiteException e) {
             android.util.Log.d("OpenRCS-Store", "threads query failed: " + e);
@@ -110,18 +112,66 @@ public final class ConversationStore {
         return out;
     }
 
-    private String latestSnippet(long threadId) {
+    /**
+     * One pass over a thread's messages: newest address + newest text body.
+     * Falls back to canonical-addresses when message rows carry no address
+     * (MMS-heavy threads on some vendors).
+     */
+    private ConversationRow summarize(long threadId, long dateMillis) {
+        List<MessageRow> rows = messages(threadId);
+        String address = null;
+        String snippet = null;
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            MessageRow row = rows.get(i);
+            if (address == null && row.address != null) {
+                address = row.address;
+            }
+            if (snippet == null && row.body != null) {
+                snippet = row.body;
+            }
+            if (address != null && snippet != null) {
+                break;
+            }
+        }
+        if (address == null) {
+            address = canonicalAddress(threadId);
+        }
+        return new ConversationRow(threadId, address, snippet, dateMillis, -1);
+    }
+
+    private String canonicalAddress(long threadId) {
         Cursor cursor = null;
         try {
-            cursor = resolver.query(Telephony.Sms.CONTENT_URI,
-                    new String[]{Telephony.Sms.BODY},
-                    Telephony.Sms.THREAD_ID + " = ?",
-                    new String[]{String.valueOf(threadId)},
-                    Telephony.Sms.DATE + " DESC LIMIT 1");
-            if (cursor != null && cursor.moveToFirst()) {
-                return cursor.getString(0);
+            cursor = resolver.query(Telephony.Threads.CONTENT_URI,
+                    new String[]{"recipient_ids"},
+                    Telephony.Threads._ID + " = ?",
+                    new String[]{String.valueOf(threadId)}, null);
+            String ids = cursor != null && cursor.moveToFirst() ? cursor.getString(0) : null;
+            if (ids == null || ids.trim().isEmpty()) {
+                return null;
             }
-        } catch (SecurityException | SQLiteException ignored) {
+            String[] parts = ids.trim().split(" +");
+            StringBuilder where = new StringBuilder("_id IN (");
+            for (int i = 0; i < parts.length; i++) {
+                if (i > 0) {
+                    where.append(',');
+                }
+                where.append('?');
+            }
+            where.append(')');
+            Cursor addr = null;
+            try {
+                addr = resolver.query(Uri.parse("content://mms-sms/canonical-addresses"),
+                        new String[]{"address"}, where.toString(), parts, null);
+                if (addr != null && addr.moveToFirst()) {
+                    return addr.getString(0);
+                }
+            } finally {
+                if (addr != null) {
+                    addr.close();
+                }
+            }
+        } catch (SecurityException | SQLiteException | IllegalArgumentException ignored) {
         } finally {
             if (cursor != null) {
                 cursor.close();
