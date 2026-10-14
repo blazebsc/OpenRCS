@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.openrcs.probe.RcsCapabilityProbe;
 import org.openrcs.sdk.BackendReport;
 
 import java.util.List;
@@ -84,7 +85,19 @@ public class MainActivity extends AppCompatActivity {
             roleBanner.setOnClickListener(null);
         }
         BackendReport report = ((OpenRcsApp) getApplication()).backendReport(smsRoleHeld);
-        rcsBanner.setText(getString(R.string.rcs_unavailable, report.rcsDetail()));
+        RcsCapabilityProbe.ProbeReport probe = RcsCapabilityProbe.run(this);
+        android.util.Log.i("OpenRCS-Probe", probe.toString());
+        StringBuilder banner = new StringBuilder(
+                getString(R.string.rcs_unavailable, report.rcsDetail()));
+        for (RcsCapabilityProbe.PackageFinding finding : probe.packages()) {
+            banner.append("\n").append(finding.packageName())
+                    .append(": installed=").append(finding.installed())
+                    .append(" enabled=").append(finding.enabled());
+        }
+        banner.append("\nIMS classes=").append(probe.hasTelephonyImsClasses())
+                .append(" UCE=").append(probe.hasRcsUceAdapter())
+                .append(" sdk=").append(probe.sdkInt());
+        rcsBanner.setText(banner.toString());
         refreshList();
     }
 

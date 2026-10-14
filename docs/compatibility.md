@@ -1,8 +1,20 @@
 # Device & carrier compatibility
 
-## Lab status (no device attached at build time)
-Everything below marked UNVERIFIED needs the Galaxy S23 run (checklist C0).
-Nothing here is claimed working without that run.
+## Lab status
+C0 presence run completed 2026-10-14 on SM-S911B (Android 16, Spark NZ +
+Skinny SIMs, MCC/MNC 530/05). Provisioning/send attempts still open.
+
+## On-device findings (Galaxy S23, read-only probe + adb)
+| Check | Result |
+|---|---|
+| Carrier Services (`com.google.android.ims`) | NOT installed (adb + in-app probe agree) |
+| Google Messages | installed + enabled (`messages.android_20260928_02_RC00.phone_samsung_dynamic`) |
+| Samsung Messages | installed, DISABLED (v16.2.10.47) |
+| Samsung vendor IMS (`com.sec.imsservice`) | installed + enabled (v6.0.260908.0) |
+| `android.telephony.ims` + `RcsUceAdapter` classes | present (sdk 36) |
+| IMS APN | CONNECTED, IPv6, carrier P-CSCF disclosed (Spark IMS core reachable at network level) |
+| Default SMS holder | QUIK (`dev.octoshrimpy.quik.fdroid`) — untouched |
+| Probe caveat found + fixed | Android 11+ package visibility: probe needs `<queries>` entries or it false-negatives (caught live: Messages first read as missing) |
 
 ## Android
 | Surface | Requirement | Status |

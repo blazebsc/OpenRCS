@@ -11,6 +11,15 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Probe visibility (Android 11+): without these, getPackageInfo throws
+         and the probe reports installed packages as missing. -->
+    <queries>
+        <package android:name="com.google.android.ims" />
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.samsung.android.messaging" />
+        <package android:name="com.sec.imsservice" />
+    </queries>
+
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application

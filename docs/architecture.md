@@ -88,9 +88,11 @@ Every result names its `Transport`; unsupported features return
 3. [x] A3: `RcsCapabilityProbe` compiles against android.jar.
 4. [x] A4: binary REA pass — Carrier Services UID-allowlist + Messages
    external-API gating verified from shipped APKs (`docs/research/reverse-engineering.md`).
-5. [ ] C0: run probe on S23; record Messages/Carrier-Services presence,
-   enabled state, IMS classes; attempt carrier provisioning; document NZ
-   results per carrier. (Needs explicit approval: no setting changes.)
+5. [x] C0 (presence half): S23 run 2026-10-14 — no Carrier Services package;
+   Messages present+enabled (Samsung-dynamic build); Samsung Messages disabled;
+   vendor `com.sec.imsservice` enabled; IMS APN up with P-CSCF. Default SMS
+   (QUIK) untouched. Probe `<queries>` false-negative caught and fixed.
+   Provisioning/send attempts still open (need authorised account + approval).
 6. [x] B1: `sdk/android` API (`sdk/api`) + `transport/sms` + Messenger `app`
    (default-SMS role incl. pre-29 fallback, conversation list from telephony
    DB, SMS send/receive). MMS send PDU composer still open (see below).
