@@ -37,6 +37,17 @@ If no NZ carrier exposes an IMS RCS core, approach C is NO-GO in NZ and the
 app remains an honest SMS/MMS client with a documented reason (the SDK
 reports it via `BackendReport.rcsDetail()`).
 
+## Live device log (2026-10-14)
+- SMS send via OpenRCS: VERIFIED end-to-end (compose → SDK → radio
+  RESULT_OK → provider write → renders; arrives as normal SMS).
+- SMS receive path: implemented (SMS_DELIVER → persist → dispatch); live
+  inbound test pending.
+- RCS via Google Messages: user test performed; capture window (logcat to
+  18:27) caught only Messages housekeeping (BugleJobs/indexer), no transport
+  event. Outcome per user report pending. No Jibe/Carrier-Services process
+  exists on the device (package absent) — Messages is self-contained for RCS
+  here, consistent with approach-A findings.
+
 ## C0 probe procedure (needs explicit approval; changes nothing on the phone)
 1. Install `app-debug.apk` (or the probe) — no default-app change.
 2. Record: Messages/Carrier-Services installed+enabled, IMS classes present,
