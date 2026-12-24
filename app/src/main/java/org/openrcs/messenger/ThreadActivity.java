@@ -113,6 +113,22 @@ public class ThreadActivity extends AppCompatActivity {
             updateAttachLabel();
             return true;
         });
+        // Debug builds only: `adb shell am start ... --es debug_attach_path <file>`
+        // pre-attaches a file already placed in the app cache (device tests
+        // without driving the photo picker). No-op in release builds.
+        boolean debuggable = (getApplicationInfo().flags
+                & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (debuggable && getIntent().hasExtra("debug_attach_path")) {
+            File f = new File(getIntent().getStringExtra("debug_attach_path"));
+            if (f.isFile()) {
+                String mime = getIntent().getStringExtra("debug_attach_mime");
+                String name = getIntent().getStringExtra("debug_attach_name");
+                pendingAttachment = new Attachment(Uri.fromFile(f).toString(),
+                        mime == null ? "image/jpeg" : mime, f.length(),
+                        name == null ? f.getName() : name);
+                updateAttachLabel();
+            }
+        }
         getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer);
         getContentResolver().registerContentObserver(Telephony.Mms.CONTENT_URI, true, observer);
     }
