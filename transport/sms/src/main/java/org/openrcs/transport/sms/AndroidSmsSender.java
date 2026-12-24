@@ -49,13 +49,24 @@ public final class AndroidSmsSender implements SmsClient.Sender {
     }
 
     private final Context context;
+    private final boolean writeSentToProvider;
     private final Map<String, PendingSend> pending = new ConcurrentHashMap<>();
 
     public AndroidSmsSender(Context context) {
+        this(context, true);
+    }
+
+    /**
+     * @param writeSentToProvider false for embedders (e.g. Fossify) that
+     *     insert and status-track their own provider row; the default
+     *     true serves standalone hosts whose sender owns the row.
+     */
+    public AndroidSmsSender(Context context, boolean writeSentToProvider) {
         if (context == null) {
             throw new IllegalArgumentException("context must not be null");
         }
         this.context = context.getApplicationContext();
+        this.writeSentToProvider = writeSentToProvider;
     }
 
     @Override
@@ -163,6 +174,9 @@ public final class AndroidSmsSender implements SmsClient.Sender {
 
     /** Default SMS apps persist outbound SMS themselves; otherwise history loses them. */
     private void writeSentToProvider(Message message) {
+        if (!writeSentToProvider) {
+            return;
+        }
         try {
             android.content.ContentValues values = new android.content.ContentValues();
             values.put(android.provider.Telephony.Sms.ADDRESS, message.sender().address());
