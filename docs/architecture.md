@@ -104,13 +104,15 @@ Every result names its `Transport`; unsupported features return
    guide). Clone-build verification pending (running).
 10. [x] F1 (part): licence audit, ProGuard notes, build/install instructions,
    carrier compat doc. Full `LICENSE` text + Maven publication still open.
-11. [ ] B2: MMS send (spike done, `docs/research/mms-send.md`: GO via provider rows + public SmsManager.sendMultimediaMessage; composer still to build) + contact-name lookup + notifications/
+11. [ ] B2: MMS send (composer + sender implemented and unit-tested; device test pending) + contact-name lookup + notifications/
    quick-reply + multi-SIM picker polish.
 
 ## Known honest gaps (not hidden)
 - No live-carrier proof: no device in lab. Mocks exist only in unit tests.
-- MMS send path missing; inbound MMS relies on the platform MmsService +
-  provider reads.
+- MMS send implemented (provider rows + `SmsManager.sendMultimediaMessage`)
+  but not yet device-verified: Samsung MmsService provider-Uri acceptance
+  is the open question for the pending on-device test. Inbound MMS relies
+  on the platform MmsService + provider reads.
 - `transport:rcs-direct` has no native SIP wiring yet; without AKA it
   reports FAILED, by design.
 - QUIK adapter compiles against QUIK@0254204 (verification build running);

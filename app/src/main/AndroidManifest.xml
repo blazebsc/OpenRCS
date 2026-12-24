@@ -92,6 +92,14 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".MmsSentReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.openrcs.transport.sms.MMS_SENT" />
+            </intent-filter>
+        </receiver>
+
         <!-- RESPOND_VIA_MESSAGE (missed-call quick reply); required for
              default-SMS eligibility. -->
         <service

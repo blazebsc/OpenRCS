@@ -4,7 +4,9 @@ package org.openrcs.messenger;
 import android.app.Application;
 
 import org.openrcs.sdk.BackendReport;
+import org.openrcs.sdk.MmsClient;
 import org.openrcs.sdk.SmsClient;
+import org.openrcs.transport.sms.AndroidMmsSender;
 import org.openrcs.transport.sms.AndroidSmsSender;
 
 import java.util.Collections;
@@ -14,12 +16,16 @@ public class OpenRcsApp extends Application {
 
     private SmsClient smsClient;
     private AndroidSmsSender smsSender;
+    private MmsClient mmsClient;
+    private AndroidMmsSender mmsSender;
 
     @Override
     public void onCreate() {
         super.onCreate();
         smsSender = new AndroidSmsSender(this);
         smsClient = new SmsClient(smsSender);
+        mmsSender = new AndroidMmsSender(this);
+        mmsClient = new MmsClient(mmsSender);
     }
 
     public SmsClient smsClient() {
@@ -28,6 +34,14 @@ public class OpenRcsApp extends Application {
 
     public AndroidSmsSender smsSender() {
         return smsSender;
+    }
+
+    public MmsClient mmsClient() {
+        return mmsClient;
+    }
+
+    public AndroidMmsSender mmsSender() {
+        return mmsSender;
     }
 
     /** Honest backend report: SMS when the role can be held, RCS never unproven. */

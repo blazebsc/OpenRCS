@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.openrcs.sdk;
+
+import org.openrcs.model.Attachment;
+import org.openrcs.model.Message;
+import org.openrcs.model.MessageStatus;
+import org.openrcs.model.MessagingError;
+import org.openrcs.model.MessagingResult;
+import org.openrcs.model.Participant;
+import org.openrcs.model.Transport;
+
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Sending side of MMS, mirroring {@link SmsClient}. Implemented by the
+ * host's transport (transport:sms provides the Android
+ * SmsManager/provider one). Inbound MMS arrives through the platform
+ * provider, so listeners here receive send-status events only.
+ *
+ * v1 limits: one recipient, one attachment (nullable), no subject
+ * (the Message model has no subject field).
+ */
+public final class MmsClient {
+
+    /** Implemented once per platform. Must complete the future exactly once. */
+    public interface Sender {
+        CompletableFuture<MessagingResult<Message>> sendMultimedia(int subscriptionId, Message message);
+    }
+
+    private final Sender sender;
+    private final CopyOnWriteArrayList<SmsListener> listeners = new CopyOnWriteArrayList<>();
+
+    public MmsClient(Sender sender) {
+        if (sender == null) {
+            throw new IllegalArgumentException("sender must not be null");
+        }
+        this.sender = sender;
+    }
+
+    public void addListener(SmsListener listener) {
+        listeners.add(listener);
+    }
+
+    public void removeListener(SmsListener listener) {
+        listeners.remove(listener);
+    }
+
+    /** Sends one MMS; the message id is assigned here so status events join up. */
+    public CompletableFuture<MessagingResult<Message>> sendMultimedia(
+            int subscriptionId, String conversationId, String to, String text,
+            Attachment attachment) {
+        Message message = new Message(UUID.randomUUID().toString(), conversationId,
+                new Participant(to, null), text, System.currentTimeMillis(),
+                Transport.MMS, MessageStatus.QUEUED, attachment);
+        return sender.sendMultimedia(subscriptionId, message).whenComplete((result, error) -> {
+            if (result instanceof MessagingResult.Success) {
+                Message sent = ((MessagingResult.Success<Message>) result).value();
+                dispatchStatus(sent.id(), sent.status(), result);
+            } else if (result instanceof MessagingResult.Failure) {
+                MessagingResult.Failure<Message> failure = (MessagingResult.Failure<Message>) result;
+                dispatchStatus(message.id(), MessageStatus.FAILED,
+                        MessagingResult.failure(failure.error(), failure.detail()));
+            } else {
+                dispatchStatus(message.id(), MessageStatus.FAILED,
+                        MessagingResult.failure(MessagingError.UNKNOWN, String.valueOf(error)));
+            }
+        });
+    }
+
+    private void dispatchStatus(String id, MessageStatus status, MessagingResult<Message> result) {
+        for (SmsListener listener : listeners) {
+            listener.onSendStatus(id, status, result);
+        }
+    }
+}
