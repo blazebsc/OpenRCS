@@ -25,11 +25,21 @@ Two shapes, one transport/SDK core:
    chat UI) + third-party messenger UI over the Binder SDK. The
    Host resolves the one-default-SMS-app constraint by being the
    role holder; front-ends are clients.
-2. **Embedded fork**: a Fossify/QUIK/GrapheneOS-Messaging fork
-   linking the transport in-process and holding the SMS role
-   itself (single APK). Our reference app may be such a fork or
-   the current scratch app — decide after the Binder proof, by
-   maintenance burden vs UI maturity.
+2. **Embedded module**: QUIK/Fossify (or a fork of them) add our
+   transport/SDK as a library module (AAR) and call it in-process
+   at their existing send/receive seams; their app holds the SMS
+   role itself — single APK, no separate download even on stock
+   Android. Preferred embed form over fork-and-carry: upstream
+   stays in control, integration is an adapter at their seam
+   (QUIK adapter exists; Fossify adapter is the spike). GPL-3.0
+   aligns: Fossify Messages and QUIK are GPLv3. Our reference app
+   may be such an embedder or the current scratch app — decide
+   after the proof, by maintenance burden vs UI maturity.
+
+Sequencing: module packaging first (transport/SDK already exist
+as modules; delivers SMS/MMS value on stock today), Binder host
+second — wrapping the same core for the ROM/privileged shape,
+which RCS via `SipDelegateManager` will require regardless.
 
 The Binder contract is shared by both shapes (direct in-process
 calls behind the same interfaces when embedded).
