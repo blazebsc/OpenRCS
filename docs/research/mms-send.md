@@ -101,6 +101,23 @@ and the live retry paused pending a maintainer decision on base-app
 strategy (fork UI vs. current reference app). Route A remains
 unproven on Samsung until that retry.
 
+### Attempts 2–3 (same session): still MMS_ERROR_IO_ERROR
+Attempt 2 added the From address row (`insert-address-token`, type
+137 — present in Samsung-written rows, absent in ours) and attempt 3
+added `v=18` (MMS 1.2, the value AOSP's persister always writes;
+ours loaded as 0). Both still failed with result code 5
+(`MMS_ERROR_IO_ERROR`) in ~110 ms. Static trace of Samsung's
+`MmsService.apk` (pulled from device): `sendMessage` →
+`persistPendingMmsIfRequired` (default-SMS callers re-persist via
+`readPduFromContentUri`) → on failure `sendMessageWithoutUpgrade` →
+`SendRequest.prepareForHttpRequest` → `PduPersister.load(providerUri)`
++ `PduComposer.make()`; any null there becomes IO_ERROR before
+network. Remaining hypotheses: another row detail Samsung's load
+rejects (e.g. SMIL seq must be -1 per AOSP `persistPart`, message
+class), or the raw-PDU file Uri route (GrapheneOS/Messages pattern)
+is the reliable path on Samsung. Live retries paused; role restored
+to Google Messages after each attempt.
+
 ## Explicitly not doing
 
 Hand-rolled MMSC HTTP/APN handling (the system service's job),

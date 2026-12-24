@@ -49,7 +49,10 @@ public final class AndroidMmsSender implements MmsClient.Sender {
 
     private static final String MULTIPART_RELATED = "application/vnd.wap.multipart.related";
     private static final int MESSAGE_TYPE_SEND_REQ = 128;
+    private static final int ADDR_TYPE_FROM = 137;
     private static final int ADDR_TYPE_TO = 151;
+    // AOSP PduPersister placeholder; MmsService substitutes the real MSISDN.
+    private static final String INSERT_ADDRESS_TOKEN = "insert-address-token";
 
     private static final class PendingSend {
         final Message message;
@@ -192,6 +195,10 @@ public final class AndroidMmsSender implements MmsClient.Sender {
         mms.put(Telephony.Mms.READ, 1);
         mms.put(Telephony.Mms.SEEN, 1);
         mms.put(Telephony.Mms.MESSAGE_SIZE, composition.totalBytes());
+        // DB stores MMS version as (major<<4)|minor; 18 = 1.2. Omitting it
+        // loads as 0 and fails PduHeaders validation in the platform
+        // persister (verified against AOSP PduPersister).
+        mms.put(Telephony.Mms.MMS_VERSION, 18);
         if (subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
             mms.put(Telephony.Mms.SUBSCRIPTION_ID, subscriptionId);
         }
@@ -206,6 +213,12 @@ public final class AndroidMmsSender implements MmsClient.Sender {
             addr.put(Telephony.Mms.Addr.TYPE, ADDR_TYPE_TO);
             addr.put(Telephony.Mms.Addr.CHARSET, MmsComposer.CHARSET_UTF8);
             resolver.insert(Telephony.Mms.Addr.getAddrUriForMessage(mid), addr);
+
+            ContentValues from = new ContentValues();
+            from.put(Telephony.Mms.Addr.ADDRESS, INSERT_ADDRESS_TOKEN);
+            from.put(Telephony.Mms.Addr.TYPE, ADDR_TYPE_FROM);
+            from.put(Telephony.Mms.Addr.CHARSET, MmsComposer.CHARSET_UTF8);
+            resolver.insert(Telephony.Mms.Addr.getAddrUriForMessage(mid), from);
 
             // Per-message part Uri (content://mms/{id}/part), as AOSP's
             // PduPersister uses. Samsung's provider rejects the global
