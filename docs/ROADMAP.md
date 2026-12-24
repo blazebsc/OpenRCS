@@ -32,9 +32,19 @@ Two shapes, one transport/SDK core:
    Android. Preferred embed form over fork-and-carry: upstream
    stays in control, integration is an adapter at their seam
    (QUIK adapter exists; Fossify adapter is the spike). GPL-3.0
-   aligns: Fossify Messages and QUIK are GPLv3. Our reference app
-   may be such an embedder or the current scratch app — decide
-   after the proof, by maintenance burden vs UI maturity.
+   aligns: Fossify Messages and QUIK are GPLv3.
+
+First-party app decision (2026-12-24): **fork Fossify Messages**
+(rebranded) rather than growing the scratch demo app. Fossify is
+Kotlin, GPLv3, comparatively small with a slow-moving upstream
+(easy to track), builds with a stock toolchain, and is
+F-Droid/de-Googled friendly. GrapheneOS Messaging rejected as
+base (huge, mid-rewrite Java→Compose, minSdk 36); QUIK rejected
+(older Groovy/Realm stack, low velocity). The scratch app stays
+as diagnostic/SDK sample (the capability probe lives there).
+Fork integration = adapter at Fossify's SMS/MMS seams using our
+modules (dogfoods the embed path for third parties); keep
+patches minimal and seam-shaped for upstream syncing.
 
 Sequencing: module packaging first (transport/SDK already exist
 as modules; delivers SMS/MMS value on stock today), Binder host
