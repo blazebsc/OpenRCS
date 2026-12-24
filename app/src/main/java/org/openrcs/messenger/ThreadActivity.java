@@ -2,9 +2,12 @@
 package org.openrcs.messenger;
 
 import android.database.ContentObserver;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.OpenableColumns;
 import android.provider.Telephony;
 import android.telephony.SubscriptionManager;
 import android.view.LayoutInflater;
@@ -15,17 +18,26 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.openrcs.model.Attachment;
 import org.openrcs.model.Message;
 import org.openrcs.model.MessagingResult;
+import org.openrcs.sdk.MmsClient;
 import org.openrcs.sdk.ReceivedText;
 import org.openrcs.sdk.SmsClient;
 import org.openrcs.sdk.SmsListener;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,7 +50,13 @@ public class ThreadActivity extends AppCompatActivity {
     private ConversationStore store;
     private MessageAdapter adapter;
     private EditText compose;
+    private Button attachButton;
     private SmsClient smsClient;
+    private MmsClient mmsClient;
+    private Attachment pendingAttachment;
+
+    private final ActivityResultLauncher<String> photoPicker =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::onPhotoPicked);
 
     private final SmsListener listener = new SmsListener() {
         @Override
@@ -80,6 +98,7 @@ public class ThreadActivity extends AppCompatActivity {
         threadId = getIntent().getLongExtra(EXTRA_THREAD_ID, -1);
         store = new ConversationStore(getContentResolver());
         smsClient = ((OpenRcsApp) getApplication()).smsClient();
+        mmsClient = ((OpenRcsApp) getApplication()).mmsClient();
         RecyclerView list = findViewById(R.id.messages);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new MessageAdapter();
@@ -87,19 +106,29 @@ public class ThreadActivity extends AppCompatActivity {
         compose = findViewById(R.id.compose);
         Button send = findViewById(R.id.send);
         send.setOnClickListener(v -> send());
+        attachButton = findViewById(R.id.attach);
+        attachButton.setOnClickListener(v -> photoPicker.launch("image/*"));
+        attachButton.setOnLongClickListener(v -> {
+            pendingAttachment = null;
+            updateAttachLabel();
+            return true;
+        });
         getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer);
+        getContentResolver().registerContentObserver(Telephony.Mms.CONTENT_URI, true, observer);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
         smsClient.addListener(listener);
+        mmsClient.addListener(listener);
         refresh();
     }
 
     @Override
     protected void onStop() {
         smsClient.removeListener(listener);
+        mmsClient.removeListener(listener);
         super.onStop();
     }
 
@@ -119,7 +148,7 @@ public class ThreadActivity extends AppCompatActivity {
 
     private void send() {
         String body = compose.getText().toString().trim();
-        if (body.isEmpty()) {
+        if (body.isEmpty() && pendingAttachment == null) {
             return;
         }
         String to = store.threadAddress(threadId);
@@ -129,8 +158,82 @@ public class ThreadActivity extends AppCompatActivity {
             return;
         }
         int subId = SubscriptionManager.getDefaultSmsSubscriptionId();
-        smsClient.sendText(subId, String.valueOf(threadId), to, body);
+        if (pendingAttachment != null) {
+            mmsClient.sendMultimedia(subId, String.valueOf(threadId), to, body, pendingAttachment);
+            pendingAttachment = null;
+            updateAttachLabel();
+        } else {
+            smsClient.sendText(subId, String.valueOf(threadId), to, body);
+        }
         compose.setText("");
+    }
+
+    private void onPhotoPicked(Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                Attachment attachment = copyToCache(uri);
+                runOnUiThread(() -> {
+                    pendingAttachment = attachment;
+                    updateAttachLabel();
+                });
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(() -> Toast.makeText(ThreadActivity.this,
+                        "Could not attach photo", Toast.LENGTH_LONG).show());
+            }
+        }, "mms-attach-copy").start();
+    }
+
+    /** Copies the picked image into cache so the send survives URI-grant expiry. */
+    private Attachment copyToCache(Uri uri) throws IOException {
+        String name = "photo.jpg";
+        Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
+        if (cursor != null) {
+            try {
+                if (cursor.moveToFirst()) {
+                    String displayName = cursor.getString(0);
+                    if (displayName != null && !displayName.isEmpty()) {
+                        name = displayName;
+                    }
+                }
+            } finally {
+                cursor.close();
+            }
+        }
+        String mime = getContentResolver().getType(uri);
+        if (mime == null) {
+            mime = "application/octet-stream";
+        }
+        File dir = new File(getCacheDir(), "mms-attachments");
+        dir.mkdirs();
+        String safeName = System.currentTimeMillis() + "_"
+                + name.replaceAll("[^A-Za-z0-9._-]", "_");
+        File out = new File(dir, safeName);
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             OutputStream output = new FileOutputStream(out)) {
+            if (in == null) {
+                throw new IOException("cannot open picked photo");
+            }
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                output.write(buffer, 0, read);
+            }
+        }
+        return new Attachment(Uri.fromFile(out).toString(), mime, out.length(), name);
+    }
+
+    private void updateAttachLabel() {
+        if (pendingAttachment == null) {
+            attachButton.setText("Attach");
+            attachButton.setContentDescription(null);
+        } else {
+            attachButton.setText("Attached");
+            attachButton.setContentDescription(pendingAttachment.name());
+        }
     }
 
     private static final class Holder extends RecyclerView.ViewHolder {
