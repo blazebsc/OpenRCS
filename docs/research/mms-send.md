@@ -118,6 +118,22 @@ class), or the raw-PDU file Uri route (GrapheneOS/Messages pattern)
 is the reliable path on Samsung. Live retries paused; role restored
 to Google Messages after each attempt.
 
+### Resolution (attempt with persister-faithful headers): SEND VERIFIED
+Adding the remaining fields AOSP `PduPersister` always writes —
+`tr_id` (Transaction-ID; the composer aborts without it),
+`ct_cls="personal"`, and SMIL seq=-1 — on top of the earlier
+per-message part Uri, From token, `v=18`, and named SMIL part, the
+same Spark→Skinny send returned `RESULT_OK` (-1) after ~2.4 s (real
+MMSC round-trip) and the row landed in the sent box
+(`content://mms/sent`, thread created by the sender). The bundled
+fields can't be isolated from one test, but Transaction-ID is the
+only composer-mandatory one. Inbox delivery to the second SIM on
+the same device was not observed within ~3 minutes (WAP push was
+received; download is async/carrier-paced) — sent-box confirmation
+is the verified milestone. Baseline established the same day:
+Google Messages MMS Spark→Skinny works, Google Messages SMS
+Skinny→Spark fails (carrier-side, unrelated to this code path).
+
 ## Explicitly not doing
 
 Hand-rolled MMSC HTTP/APN handling (the system service's job),

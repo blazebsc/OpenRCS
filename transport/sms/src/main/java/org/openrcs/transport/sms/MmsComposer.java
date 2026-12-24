@@ -91,7 +91,12 @@ public final class MmsComposer {
         }
 
         List<Part> parts = new ArrayList<>();
-        parts.add(new Part(0, "application/smil", null, CHARSET_UTF8,
+        // Name is mandatory: the platform PduComposer rejects any part
+        // whose name/filename/content-location/content-ID are all null,
+        // and SMIL is the first part it encodes (verified in Samsung's
+        // framework PduComposer, on-device failures 2026-12-24).
+        // Seq -1 for SMIL, matching AOSP PduPersister.persistPart.
+        parts.add(new Part(-1, "application/smil", "smil", CHARSET_UTF8,
                 buildSmil(media), null));
         parts.addAll(media);
         return new Composition(parts, total);

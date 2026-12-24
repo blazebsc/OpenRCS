@@ -199,6 +199,11 @@ public final class AndroidMmsSender implements MmsClient.Sender {
         // loads as 0 and fails PduHeaders validation in the platform
         // persister (verified against AOSP PduPersister).
         mms.put(Telephony.Mms.MMS_VERSION, 18);
+        // Transaction-ID is mandatory for the platform composer; rows
+        // written by PduPersister always carry it (and message class).
+        mms.put(Telephony.Mms.TRANSACTION_ID,
+                java.util.UUID.randomUUID().toString());
+        mms.put(Telephony.Mms.MESSAGE_CLASS, "personal");
         if (subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
             mms.put(Telephony.Mms.SUBSCRIPTION_ID, subscriptionId);
         }

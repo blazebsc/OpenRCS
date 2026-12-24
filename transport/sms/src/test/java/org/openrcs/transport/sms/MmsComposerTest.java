@@ -26,6 +26,7 @@ public class MmsComposerTest {
         List<MmsComposer.Part> parts = composition.parts();
         assertEquals(2, parts.size());
         assertEquals("application/smil", parts.get(0).contentType());
+        assertEquals("smil", parts.get(0).name());
         assertTrue(parts.get(0).text().contains("<smil>"));
         assertTrue(parts.get(0).text().contains("src=\"text\""));
         assertEquals("text/plain", parts.get(1).contentType());
