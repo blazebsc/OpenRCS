@@ -12,6 +12,28 @@ without Google Messages or Play Services as a hard dependency.
 - MMS receive/display via platform provider.
 - GPL-3.0-only licence, research docs (feasibility, REA, compat).
 
+## Deployment requirement (clarified by maintainer, 2026-12-24)
+End users must **not** need to download a separate "OpenRCS app" for
+QUIK/Fossify-class messengers to gain SMS/MMS (and later RCS). On a
+custom ROM the Host ships as a preinstalled priv-app system
+component; the user only ever sees their messenger. (On stock
+non-ROM Android the Host APK must still be installed and hold the
+SMS role — document that honestly, don't pretend otherwise.)
+
+Two shapes, one transport/SDK core:
+1. **Headless Host** (system app, holds the default-SMS role, no
+   chat UI) + third-party messenger UI over the Binder SDK. The
+   Host resolves the one-default-SMS-app constraint by being the
+   role holder; front-ends are clients.
+2. **Embedded fork**: a Fossify/QUIK/GrapheneOS-Messaging fork
+   linking the transport in-process and holding the SMS role
+   itself (single APK). Our reference app may be such a fork or
+   the current scratch app — decide after the Binder proof, by
+   maintenance burden vs UI maturity.
+
+The Binder contract is shared by both shapes (direct in-process
+calls behind the same interfaces when embedded).
+
 ## Next: Binder/AIDL host service (spec §2B/§4)
 The SDK is currently an in-process library; the spec's ecosystem
 model needs the Host to expose a permissioned Binder API
