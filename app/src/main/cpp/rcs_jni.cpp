@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // Narrow JNI bridge over rust-rcs-client: lifecycle, autoconfig, text
 // send/receive. Patterns follow RustyRcs (GlobalRef callback contexts,

@@ -119,3 +119,19 @@ as a documented system-image option, drop A. Next engineering task: run
 `RcsCapabilityProbe` (in `transport/probe/`) on the S23 and record which
 packages/classes exist and whether Messages is required for the carrier's
 provisioning to succeed.
+
+## GrapheneOS Messaging #44 state (checked 2026-12-24)
+GrapheneOS has a working RCS proof of concept (reported 2026-11-21 on issue
+#44): MLS E2EE interoperable with Google Messages and iOS, typing
+indicators, receipts, reactions, media/file sharing. Per maintainers: the
+initial implementation depends on sandboxed Google Play (the DroidGuard/
+ACS route) while avoiding the Google Messages app itself; a fully
+standalone carrier path is planned eventually. The PoC was not published;
+code was expected to start landing in the GrapheneOS/Messaging repo —
+**watch that repo** for the first public implementation to validate
+against. Their own analysis (inthewaves, 2026-06-30) identifies the hard
+blockers for standalone E2EE: operating a federated KDS, GSMA vendor ID,
+trusted-root-certificate agreement with Google/Apple. Reusing Google
+servers/Play services is tracked separately in their issue #456. This
+validates approach D's sequencing: Google-ACS route first (with explicit
+permission/attestation constraints), carrier-direct later, E2EE last.

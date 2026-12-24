@@ -48,6 +48,29 @@ reports it via `BackendReport.rcsDetail()`).
   device; NZ carriers expose no RCS core) — i.e. the only working RCS path is
   the Google-bound one, which is exactly what the project must replace.
 
+## Re-verification 2026-12-24 (Android 17 / SDK 37, read-only adb)
+- Device: SM-S911B on Android 17 (was 16 in the Oct run). Both SIMs on
+  Spark network 530/05 (Skinny + Spark NZ, DSDS).
+- Default SMS holder is now Google Messages (was QUIK in Oct) — untouched.
+- `com.google.android.ims` (Carrier Services): still NOT installed.
+  `com.sec.imsservice` and Google Messages: present.
+- IMS services live: `ImsBase` (Samsung `SemImsService`), `secims`,
+  `telephony_ims` (`IImsRcsController`).
+- Carrier config (merged-subs dump, identical values for both subs):
+  `carrier_rcs_provisioning_required_bool=true`,
+  `ims.ims_single_registration_required_bool=false`,
+  `rcs_config_server_url_string=` (empty — no carrier ACS URL),
+  `use_acs_for_rcs_bool=false`, `use_rcs_presence_bool=false`,
+  `use_rcs_sip_options_bool=false`,
+  `ims.rcs_bulk_capability_exchange_bool=false`, and the full UP
+  feature-tag allowlist (pager/session/FT/chatbot/geopush…).
+  Interpretation UNVERIFIED: no carrier provisioning server is pointed
+  to by config, consistent with RCS arriving via Google infrastructure
+  rather than a Spark IMS RCS core.
+- In-app probe re-run (debug APK, no role change): IMS classes=true,
+  UCE=true, sdk=37; banner correctly reports RCS unavailable without the
+  SMS role. Default SMS holder verified unchanged after the run.
+
 ## C0 probe procedure (needs explicit approval; changes nothing on the phone)
 1. Install `app-debug.apk` (or the probe) — no default-app change.
 2. Record: Messages/Carrier-Services installed+enabled, IMS classes present,

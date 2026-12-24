@@ -17,8 +17,8 @@ Google Play services is an optional compatibility route, never a requirement.
   (capability-gated client, fake-driver tested), Messenger `app`
   (default-SMS role, provider-backed conversations, SMS send/receive),
   `samples/basic`, `integrations/quik` (decorator + guide).
-- Licence intent: Apache-2.0 for SDK/core (full text before publication);
-  `integrations/quik/*` is GPL-3.0 by boundary rule.
+- Licence: GPL-3.0-only for the whole project (see `LICENSE`,
+  `docs/licences.md`).
 
 ## Build
 ```sh

@@ -57,3 +57,24 @@ Targets (public builds, APKPure, Oct 2026):
 Static only: no runtime Binder probing (needs device), no split-APK coverage
 (base APKs only), no user data touched. Re-run: download same packages,
 `jadx -d out <apk>`, inspect manifest + `jee.java`/`apfe.java` equivalents.
+
+## Re-verification 2026-12-24 (device-pulled build, jadx)
+Target: Google Messages `messages.android_20261203_04_RC03.phone_samsung_dynamic`
+(versionCode 330909900) pulled from the S23 base.apk (SHA-256
+`30931dd28b85e9fe9c75885f12c95eada8a297f7f40f01c5a71c4fd822e03b8f`).
+REA MCP Android provider unavailable (no `REA_JADX_MCP_JAR` configured);
+system jadx used, same method as above.
+- `ExternalMessagingApiService` still exported, guarded by
+  `com.google.android.apps.messaging.EXTERNAL_MESSAGING_API` (manifest).
+- Peer (`defpackage.atjy`, classes6.dex) still builds a signature allowlist:
+  hardcoded Samsung certificate; debug/Google certs only if phenotype
+  `external_api_allow_debug_signature` is true (default false); extra
+  package+signature lines from `external_api_extra_allowed_signatures`;
+  `allow_any_app_to_connect_do_not_use_in_public_builds` default false.
+  A2 remains NO-GO, unchanged.
+- Across all 12 dex files: **zero** `SipDelegateManager` and zero
+  `RcsUceAdapter` references; the only framework IMS class referenced is
+  `ImsMmTelManager`. Messages' own RCS runs through its `RcsProvisioningManager`
+  with DroidGuard attestation (Tachyon registration / verify-OTP), i.e. the
+  Google backend path — not Android carrier IMS. This corroborates the
+  C0 finding that NZ RCS on this device is Google-bound.

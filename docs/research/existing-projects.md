@@ -59,5 +59,5 @@
 - No-fork Gradle-dependency integration is NOT plausible (Dagger singleton,
   Realm sms/mms-only models, Telephony-URI sync assumptions). Plan: separate
   `:rcs` module + small QUIK patch at that seam. Never push to QUIK upstream
-  without approval. Licence note: SDK stays Apache-2.0; the QUIK-side adapter
-  follows QUIK's GPL-3.0.
+  without approval. Licence note (2026-12-24): project relicensed
+  GPL-3.0-only throughout, matching QUIK.

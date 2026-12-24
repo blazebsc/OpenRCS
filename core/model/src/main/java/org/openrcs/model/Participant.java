@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-only
 package org.openrcs.model;
 
 /** A participant in a conversation. Numbers are E.164-ish strings; never parsed here. */
