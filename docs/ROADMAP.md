@@ -1,0 +1,50 @@
+# Roadmap (back to the original goal, 2026-12-24)
+
+Original goal: an open-source messaging platform — privileged Host
+(default SMS app + RCS/IMS), reusable SDK for other messengers, and a
+reference app — so Fossify/QUIK/de-Googled ROMs get SMS/MMS/RCS
+without Google Messages or Play Services as a hard dependency.
+
+## Done / verified on device (SM-S911B, Spark+Skinny)
+- SMS send/receive via host + SDK (Oct, re-verified builds since).
+- MMS send verified 2026-12-24 (provider rows + public
+  `SmsManager.sendMultimediaMessage`; see `research/mms-send.md`).
+- MMS receive/display via platform provider.
+- GPL-3.0-only licence, research docs (feasibility, REA, compat).
+
+## Next: Binder/AIDL host service (spec §2B/§4)
+The SDK is currently an in-process library; the spec's ecosystem
+model needs the Host to expose a permissioned Binder API
+(signature permission + per-app consent, scoped access, no raw DB)
+with a Kotlin Flow client in an SDK module. This is buildable and
+device-testable today, and is what lets QUIK/Fossify-class apps
+integrate without forking our UI. Reference app switches to the
+Binder client as proof.
+
+## Then: bounded RCS provisioning spike
+Decide the transport route with evidence, timeboxed:
+- Google ACS route needs DroidGuard attestation (rcs-rs lab is
+  currently throttled at number verification; their ordinary-client
+  tools are the test vehicle on this stock device where GMS exists).
+- Direct carrier route: Spark NZ carrier config carries no ACS URL
+  and NZ carriers expose no RCS core of their own (Oct + Dec
+  findings), so this is likely dead for NZ — confirm cheaply, don't
+  assume.
+- Watch GrapheneOS Messaging repo: their MLS RCS PoC (Nov 2026) had
+  not landed in public code as of the Dec 17 HEAD; when it does,
+  evaluate reuse before writing protocol code.
+
+## Later
+- ROM integration package (priv-app permissions, carrier-config
+  notes) once the transport route is chosen — `SipDelegateManager`
+  path (feasibility B) needs a system-image build.
+- Fork decision for the shipped reference UI (GrapheneOS Messaging
+  driver seam vs QUIK seam vs current demo app), informed by the
+  Binder client existing: a fork then integrates via SDK instead
+  of carrying our transport code.
+- E2EE/MLS: research only until transport works (RCC.16 federation
+  needs GSMA vendor ID + trusted roots; see feasibility.md).
+
+## Explicitly not goals
+- Building/maintaining forks of Fossify/QUIK/GrapheneOS for their
+  own sake; pretending local tests equal carrier RCS interoperability.
