@@ -21,7 +21,7 @@ Skinny SIMs, MCC/MNC 530/05). Provisioning/send attempts still open.
 |---|---|---|
 | SMS send/receive, default-SMS role | RoleManager SMS role, user-granted | Implemented, compiles; device run pending |
 | MMS read/display | provider read | Implemented via provider; device run pending |
-| MMS send (PDU composer) | SEND_SMS + role | NOT implemented (follow-up; tracked below) |
+| MMS send | SmsManager.sendMultimediaMessage + SMS role | Spike GO (provider-row route); see `research/mms-send.md`. Implementation + device test pending |
 | `RcsUceAdapter` / `SipDelegate` | privileged preinstall + SMS role | Blocked for Play-store apps (feasibility B) |
 | Carrier Services Jibe IPC | Messages UID + Google signature | Closed to third parties (reverse-engineering.md) |
 | Messages external send API | Samsung/Google signature | Closed to third parties, needs Messages installed |

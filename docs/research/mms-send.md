@@ -1,0 +1,95 @@
+# MMS send feasibility spike (2026-12-24)
+
+Question: can a default-SMS-role app send MMS on stock Samsung (S23,
+Android 17) from a normal installed APK — no root, no priv-app, no
+hand-rolled carrier HTTP?
+
+## Verdict: GO (provider-row route), implementation pending device test
+
+## Verified facts
+
+- **Public API exists.** `android.telephony.SmsManager` (checked in
+  SDK 37 `android.jar` with javap) exposes
+  `sendMultimediaMessage(Context, Uri contentUri, String locationUrl,
+  Bundle configOverrides, PendingIntent sentIntent)` plus
+  `downloadMultimediaMessage(...)` and `MMS_ERROR_*` result codes.
+  This is not hidden API.
+- **Production reference:** GrapheneOS Messaging (cloned at
+  `d29e167e`) sends MMS via the AndroidX `MmsManager` wrapper
+  (vendored AOSP 2015 code, `src/androidx/appcompat/mms/`) which calls
+  exactly that `SmsManager` method per-subscription. Their app
+  composes a raw PDU (`mmslib` `PduComposer`), writes it to a temp
+  file Uri, caps it at `MmsConfig.getMaxMessageSize()`, and tracks
+  completion via a sent `PendingIntent`.
+- Two `contentUri` forms are used in the wild: a **Telephony.Mms
+  provider Uri** (framework `MmsService` builds the PDU from
+  Mms/Addr/Part rows) and a **raw-PDU file Uri** (GrapheneOS route).
+  AOSP `MmsService`/`PduPersister` accepts both; Samsung's service
+  accepting the provider form must be confirmed in the device test.
+- **No extra privilege needed by the app.** The privileged work (bind
+  MMS APN network, POST to the MMSC from carrier config) happens
+  inside the system `MmsService`. The app needs the default SMS role
+  (provider write) + `SEND_SMS` — both already held/declared here.
+  No `INTERNET`, no `CONNECTIVITY_USE_RESTRICTED_NETWORKS`, no root.
+- Provider constants verified in SDK 37 jar:
+  `Telephony.Mms` (`CONTENT_URI`, `BaseMmsColumns.MESSAGE_BOX_OUTBOX/
+  SENT`, `CONTENT_TYPE`, `MESSAGE_TYPE`, `SUBSCRIPTION_ID`,
+  `THREAD_ID`), `Telephony.Mms.Part` (`CONTENT_URI`, `SEQ`,
+  `CONTENT_TYPE`, `NAME`, `CHARSET`, `TEXT`, `_DATA`),
+  `Telephony.Mms.Addr` (`ADDRESS`, `TYPE`, `CHARSET`; to-address
+  TYPE=151 by AOSP convention — verify against a Samsung-written row
+  during implementation testing), `Telephony.Threads.getOrCreateThreadId`,
+  carrier config `KEY_MMS_MAX_MESSAGE_SIZE_INT`,
+  `KEY_MMS_GROUP_MMS_ENABLED_BOOL`.
+
+## Our current state
+
+- SMS send exists with the right shape to mirror:
+  `transport/sms/AndroidSmsSender` (per-sub `SmsManager`, pending-send
+  map, sent/delivered receivers, provider write).
+- MMS receive/display works via the platform (inbound download on
+  WAP push; `MmsDeliverReceiver` refresh; provider reads in
+  `ConversationStore`). Manifest already declares `SEND_SMS`,
+  `RECEIVE_MMS`, `RECEIVE_WAP_PUSH`. No MMS composer or sender yet.
+
+## Implementation plan (route A: provider rows)
+
+1. `MmsComposer` (pure logic, JVM-testable): given recipients, text,
+   attachments `(name, contentType, bytes)` → ordered Mms/Addr/Part
+   `ContentValues` sets + SMIL part text. Enforce carrier max size
+   (`KEY_MMS_MAX_MESSAGE_SIZE_INT`, fallback conservative cap).
+2. Thin Android writer: `getOrCreateThreadId` → insert Mms row
+   (`MESSAGE_BOX_OUTBOX`, `MESSAGE_TYPE`=128 send-req,
+   `CONTENT_TYPE`=`application/vnd.wap.multipart.related`,
+   `SUBSCRIPTION_ID`, date in seconds) → Addr rows (to=151,
+   charset 106) → Part rows (seq 0 SMIL `application/smil`; text part
+   `text/plain` charset 106; attachment parts with `_data` Uri, bytes
+   written via `openOutputStream`).
+3. `SmsManager.getSmsManagerForSubscriptionId(sub)
+   .sendMultimediaMessage(ctx, mmsUri, null, new Bundle(), sentPI)` —
+   direct public API, no AndroidX wrapper vendoring.
+4. Sent receiver mirrors `AndroidSmsSender`: `RESULT_OK` → update row
+   to `MESSAGE_BOX_SENT`; `MMS_ERROR_*` → `MessagingError`
+   (retryable vs terminal split for `MMS_ERROR_RETRY` /
+   `MMS_ERROR_UNABLE_CONNECT_MMS`).
+5. Tests: JVM tests for composer (SMIL assembly, part ordering, size
+   cap). Device test (explicit approval, main-phone rules): send a
+   test MMS Spark→Skinny (user's own two SIMs), confirm receipt,
+   provider status transitions, both-subscription directions.
+
+## Risks / fallbacks
+
+- Samsung `MmsService` rejecting provider-Uri sends → fallback is
+  route B (GrapheneOS-style raw PDU file Uri), which needs a WAP PDU
+  encoder; only build if route A fails on device.
+- Samsung thread-id quirks (see Oct SMS fix in `ConversationStore`):
+  reuse the canonical-thread path already proven for SMS.
+- Group MMS: multiple Addr rows; gated by
+  `KEY_MMS_GROUP_MMS_ENABLED_BOOL` — v1 can send to one recipient and
+  report group sending unsupported honestly.
+
+## Explicitly not doing
+
+Hand-rolled MMSC HTTP/APN handling (the system service's job),
+vendoring the AndroidX wrapper (direct API call is three lines),
+raw-PDU encoding unless route A fails on the S23.

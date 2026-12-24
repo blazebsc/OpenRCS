@@ -104,7 +104,7 @@ Every result names its `Transport`; unsupported features return
    guide). Clone-build verification pending (running).
 10. [x] F1 (part): licence audit, ProGuard notes, build/install instructions,
    carrier compat doc. Full `LICENSE` text + Maven publication still open.
-11. [ ] B2: MMS send PDU composer + contact-name lookup + notifications/
+11. [ ] B2: MMS send (spike done, `docs/research/mms-send.md`: GO via provider rows + public SmsManager.sendMultimediaMessage; composer still to build) + contact-name lookup + notifications/
    quick-reply + multi-SIM picker polish.
 
 ## Known honest gaps (not hidden)
