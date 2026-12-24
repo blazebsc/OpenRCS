@@ -54,6 +54,7 @@ public class ThreadActivity extends AppCompatActivity {
     private SmsClient smsClient;
     private MmsClient mmsClient;
     private Attachment pendingAttachment;
+    private boolean debuggable;
 
     private final ActivityResultLauncher<String> photoPicker =
             registerForActivityResult(new ActivityResultContracts.GetContent(), this::onPhotoPicked);
@@ -116,7 +117,7 @@ public class ThreadActivity extends AppCompatActivity {
         // Debug builds only: `adb shell am start ... --es debug_attach_path <file>`
         // pre-attaches a file already placed in the app cache (device tests
         // without driving the photo picker). No-op in release builds.
-        boolean debuggable = (getApplicationInfo().flags
+        debuggable = (getApplicationInfo().flags
                 & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         if (debuggable && getIntent().hasExtra("debug_attach_path")) {
             File f = new File(getIntent().getStringExtra("debug_attach_path"));
@@ -168,12 +169,22 @@ public class ThreadActivity extends AppCompatActivity {
             return;
         }
         String to = store.threadAddress(threadId);
+        // Debug builds only: device tests may pass --es debug_recipient <number>
+        // when no thread exists yet (the sender creates the thread itself).
+        if ((to == null || to.isEmpty()) && debuggable
+                && getIntent().hasExtra("debug_recipient")) {
+            to = getIntent().getStringExtra("debug_recipient");
+        }
         android.util.Log.d("OpenRCS-Send", "thread=" + threadId + " to=" + (to == null ? "null" : "set"));
         if (to == null) {
             Toast.makeText(this, "No recipient on this thread", Toast.LENGTH_LONG).show();
             return;
         }
         int subId = SubscriptionManager.getDefaultSmsSubscriptionId();
+        // Debug builds only: --ei debug_sub_id <id> overrides the sending SIM.
+        if (debuggable && getIntent().hasExtra("debug_sub_id")) {
+            subId = getIntent().getIntExtra("debug_sub_id", subId);
+        }
         if (pendingAttachment != null) {
             mmsClient.sendMultimedia(subId, String.valueOf(threadId), to, body, pendingAttachment);
             pendingAttachment = null;
