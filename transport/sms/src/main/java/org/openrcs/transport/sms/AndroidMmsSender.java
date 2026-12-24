@@ -200,34 +200,44 @@ public final class AndroidMmsSender implements MmsClient.Sender {
             throw new IllegalStateException("MMS insert returned null Uri");
         }
         String mid = mmsUri.getLastPathSegment();
+        try {
+            ContentValues addr = new ContentValues();
+            addr.put(Telephony.Mms.Addr.ADDRESS, recipient);
+            addr.put(Telephony.Mms.Addr.TYPE, ADDR_TYPE_TO);
+            addr.put(Telephony.Mms.Addr.CHARSET, MmsComposer.CHARSET_UTF8);
+            resolver.insert(Telephony.Mms.Addr.getAddrUriForMessage(mid), addr);
 
-        ContentValues addr = new ContentValues();
-        addr.put(Telephony.Mms.Addr.ADDRESS, recipient);
-        addr.put(Telephony.Mms.Addr.TYPE, ADDR_TYPE_TO);
-        addr.put(Telephony.Mms.Addr.CHARSET, MmsComposer.CHARSET_UTF8);
-        resolver.insert(Telephony.Mms.Addr.getAddrUriForMessage(mid), addr);
-
-        for (MmsComposer.Part part : composition.parts()) {
-            ContentValues values = new ContentValues();
-            values.put(Telephony.Mms.Part.MSG_ID, Long.parseLong(mid));
-            values.put(Telephony.Mms.Part.SEQ, part.seq());
-            values.put(Telephony.Mms.Part.CONTENT_TYPE, part.contentType());
-            if (part.name() != null) {
-                values.put(Telephony.Mms.Part.NAME, part.name());
+            // Per-message part Uri (content://mms/{id}/part), as AOSP's
+            // PduPersister uses. Samsung's provider rejects the global
+            // content://mms/part Uri with "invalid request" (verified
+            // on-device 2026-12-24).
+            Uri partBase = Telephony.Mms.CONTENT_URI.buildUpon()
+                    .appendPath(mid).appendPath("part").build();
+            for (MmsComposer.Part part : composition.parts()) {
+                ContentValues values = new ContentValues();
+                values.put(Telephony.Mms.Part.MSG_ID, Long.parseLong(mid));
+                values.put(Telephony.Mms.Part.SEQ, part.seq());
+                values.put(Telephony.Mms.Part.CONTENT_TYPE, part.contentType());
+                if (part.name() != null) {
+                    values.put(Telephony.Mms.Part.NAME, part.name());
+                }
+                if (part.charset() != 0) {
+                    values.put(Telephony.Mms.Part.CHARSET, part.charset());
+                }
+                if (part.text() != null) {
+                    values.put(Telephony.Mms.Part.TEXT, part.text());
+                }
+                Uri partUri = resolver.insert(partBase, values);
+                if (partUri == null) {
+                    throw new IllegalStateException("MMS part insert returned null Uri");
+                }
+                if (part.attachment() != null) {
+                    writeAttachmentBytes(partUri, part.attachment());
+                }
             }
-            if (part.charset() != 0) {
-                values.put(Telephony.Mms.Part.CHARSET, part.charset());
-            }
-            if (part.text() != null) {
-                values.put(Telephony.Mms.Part.TEXT, part.text());
-            }
-            Uri partUri = resolver.insert(Telephony.Mms.Part.CONTENT_URI, values);
-            if (partUri == null) {
-                throw new IllegalStateException("MMS part insert returned null Uri");
-            }
-            if (part.attachment() != null) {
-                writeAttachmentBytes(partUri, part.attachment());
-            }
+        } catch (IOException | RuntimeException e) {
+            deleteQuietly(mmsUri);
+            throw e;
         }
         return mmsUri;
     }

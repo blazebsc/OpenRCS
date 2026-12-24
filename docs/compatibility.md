@@ -21,7 +21,7 @@ Skinny SIMs, MCC/MNC 530/05). Provisioning/send attempts still open.
 |---|---|---|
 | SMS send/receive, default-SMS role | RoleManager SMS role, user-granted | Implemented, compiles; device run pending |
 | MMS read/display | provider read | Implemented via provider; device run pending |
-| MMS send | SmsManager.sendMultimediaMessage + SMS role | Implemented (`MmsComposer` + `AndroidMmsSender`, unit-tested); on-device send test pending approval. See `research/mms-send.md` |
+| MMS send | SmsManager.sendMultimediaMessage + SMS role | Implemented (`MmsComposer` + `AndroidMmsSender`, unit-tested). On-device attempt 2026-12-24: Samsung provider rejected the global part Uri (`content://mms/part`); fixed to per-message Uri `content://mms/{id}/part` (AOSP PduPersister form) + partial-row cleanup. Live retest pending maintainer decision. See `research/mms-send.md` |
 | `RcsUceAdapter` / `SipDelegate` | privileged preinstall + SMS role | Blocked for Play-store apps (feasibility B) |
 | Carrier Services Jibe IPC | Messages UID + Google signature | Closed to third parties (reverse-engineering.md) |
 | Messages external send API | Samsung/Google signature | Closed to third parties, needs Messages installed |

@@ -88,6 +88,19 @@ hand-rolled carrier HTTP?
   `KEY_MMS_GROUP_MMS_ENABLED_BOOL` — v1 can send to one recipient and
   report group sending unsupported honestly.
 
+## On-device attempt 2026-12-24 (paused by maintainer)
+With the SMS role temporarily switched to OpenRCS, a debug-hook send
+(Skinny sub 1 → Spark number, 694-byte image + text) fired correctly —
+recipient override and composer worked. Samsung's MmsProvider then
+rejected the first part insert: log `insert: invalid request:
+content://mms/part`. AOSP's `PduPersister` inserts parts at the
+per-message Uri `content://mms/{msgId}/part`; `AndroidMmsSender` now
+does the same and deletes the partial MMS row on failure. The partial
+row was not visible on re-query. Role was restored to Google Messages
+and the live retry paused pending a maintainer decision on base-app
+strategy (fork UI vs. current reference app). Route A remains
+unproven on Samsung until that retry.
+
 ## Explicitly not doing
 
 Hand-rolled MMSC HTTP/APN handling (the system service's job),
