@@ -32,6 +32,11 @@ public final class HostMessagingClient {
 
     public interface Listener {
         void onTextReceived(ReceivedText text);
+
+        /** Inbound MMS surfaced from the provider. Default falls back to text. */
+        default void onMultimediaReceived(ReceivedText text, String mmsId) {
+            onTextReceived(text);
+        }
         void onSendStatus(String messageId, String status, String transport,
                 String error, String detail);
         void onDisconnected();
@@ -55,6 +60,15 @@ public final class HostMessagingClient {
                 long timestampMillis) {
             if (listener != null && sender != null && body != null) {
                 listener.onTextReceived(new ReceivedText(subscriptionId, sender, body, timestampMillis));
+            }
+        }
+
+        @Override
+        public void onMultimediaReceived(int subscriptionId, String sender, String body,
+                long timestampMillis, String mmsId) {
+            if (listener != null && sender != null && body != null) {
+                listener.onMultimediaReceived(
+                        new ReceivedText(subscriptionId, sender, body, timestampMillis), mmsId);
             }
         }
 

@@ -60,6 +60,15 @@ Modules:
   `conversations=22 thread=624 messages=16` with the host
   NOT holding the SMS role (retained READ_SMS grant);
   bodies never logged. Failures degrade to empty lists.
+- Inbound MMS surfacing **implemented, live dispatch pending**:
+  `HostService` registers a provider `ContentObserver`, seeds
+  `lastInboxMmsId` at create (device log: `lastInboxMms=8741`),
+  and on change dispatches new inbox rows (box=1 only, sender
+  from Addr type 137, text part bounded) via new
+  `onMultimediaReceived`. Synthetic root-shell inserts are
+  silently ignored by Samsung's provider (verified), so a
+  genuine inbound MMS to an unlocked, bound client is still
+  needed to prove dispatch end-to-end. Do not claim it yet.
 - NOT yet: scoped permissions (send-only vs read), grant UI
   (debug seeding via run-as today), live event streams for
   history changes (clients poll or use provider observers).
@@ -67,8 +76,9 @@ Modules:
   pre-existing transport logs (address length only).
 
 ## Next hardening (in order)
-1. Inbound MMS surfacing (provider observer → listener);
-   scoped permissions (send-only vs history read).
+1. Prove inbound-MMS dispatch on an unlocked device (send a
+   real MMS to the bound client); scoped permissions
+   (send-only vs history read).
 2. Consent grant UI in host app.
 3. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
    (Fossify fork is that consumer; see fossify-adapter.md).

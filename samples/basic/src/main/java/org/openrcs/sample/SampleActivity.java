@@ -30,6 +30,12 @@ public class SampleActivity extends Activity {
         }
 
         @Override
+        public void onMultimediaReceived(ReceivedText text, String mmsId) {
+            android.util.Log.i("OpenRCS-Binder", "inbound mms id=" + mmsId);
+            append("inbound mms id=" + mmsId);
+        }
+
+        @Override
         public void onSendStatus(String messageId, String status, String transport,
                 String error, String detail) {
             android.util.Log.i("OpenRCS-Binder", "status id=" + messageId

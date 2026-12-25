@@ -51,6 +51,9 @@ public class HostService extends Service {
 
     private final CopyOnWriteArrayList<IOpenRcsListener> listeners = new CopyOnWriteArrayList<>();
 
+    private long lastInboxMmsId = -1;
+    private android.database.ContentObserver mmsObserver;
+
     private final SmsListener forwarder = new SmsListener() {
         @Override
         public void onTextReceived(ReceivedText text) {
@@ -350,15 +353,112 @@ public class HostService extends Service {
                 bytes.length, name);
     }
 
+    /** Newest inbox MMS id, or -1. Seeds the observer so history is not replayed. */
+    private long queryMaxInboxMmsId() {
+        android.database.Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(Telephony.Mms.CONTENT_URI,
+                    new String[]{Telephony.Mms._ID},
+                    Telephony.Mms.MESSAGE_BOX + "=?",
+                    new String[]{String.valueOf(Telephony.Mms.MESSAGE_BOX_INBOX)},
+                    Telephony.Mms._ID + " DESC");
+            if (cursor != null && cursor.moveToFirst()) {
+                return cursor.getLong(0);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "max mms query failed", e);
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return -1;
+    }
+
+    private String mmsFromAddress(long mmsId) {
+        android.database.Cursor cursor = null;
+        try {
+            android.net.Uri addrUri = Telephony.Mms.CONTENT_URI.buildUpon()
+                    .appendPath(String.valueOf(mmsId)).appendPath("addr").build();
+            cursor = getContentResolver().query(addrUri,
+                    new String[]{Telephony.Mms.Addr.ADDRESS},
+                    Telephony.Mms.Addr.TYPE + "=?",
+                    new String[]{"137"}, null);
+            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) {
+                return cursor.getString(0);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "mms addr query failed", e);
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return null;
+    }
+
+    private void dispatchNewInboundMms() {
+        android.database.Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(Telephony.Mms.CONTENT_URI,
+                    new String[]{Telephony.Mms._ID, Telephony.Mms.DATE,
+                            Telephony.Mms.SUBSCRIPTION_ID},
+                    Telephony.Mms.MESSAGE_BOX + "=? AND " + Telephony.Mms._ID + ">?",
+                    new String[]{String.valueOf(Telephony.Mms.MESSAGE_BOX_INBOX),
+                            String.valueOf(lastInboxMmsId)},
+                    Telephony.Mms._ID + " ASC");
+            if (cursor == null) {
+                return;
+            }
+            while (cursor.moveToNext()) {
+                long id = cursor.getLong(0);
+                lastInboxMmsId = id;
+                String sender = mmsFromAddress(id);
+                String body = mmsTextBody(id);
+                Log.i(TAG, "inbound mms id=mms:" + id + " hasSender=" + (sender != null));
+                for (IOpenRcsListener l : listeners) {
+                    try {
+                        l.onMultimediaReceived(cursor.getInt(2), sender,
+                                body == null ? "" : body, cursor.getLong(1) * 1000L,
+                                "mms:" + id);
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "listener died on mms event", e);
+                        listeners.remove(l);
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "inbound mms scan failed", e);
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
         app().smsClient().addListener(forwarder);
         app().mmsClient().addListener(forwarder);
+        lastInboxMmsId = queryMaxInboxMmsId();
+        mmsObserver = new android.database.ContentObserver(
+                new android.os.Handler(android.os.Looper.getMainLooper())) {
+            @Override
+            public void onChange(boolean selfChange) {
+                dispatchNewInboundMms();
+            }
+        };
+        getContentResolver().registerContentObserver(
+                Telephony.Mms.CONTENT_URI, true, mmsObserver);
+        Log.i(TAG, "host service created lastInboxMms=" + lastInboxMmsId);
     }
 
     @Override
     public void onDestroy() {
+        if (mmsObserver != null) {
+            getContentResolver().unregisterContentObserver(mmsObserver);
+        }
         app().smsClient().removeListener(forwarder);
         app().mmsClient().removeListener(forwarder);
         listeners.clear();
