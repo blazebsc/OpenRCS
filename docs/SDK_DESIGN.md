@@ -48,13 +48,18 @@ client.connect(new HostMessagingClient.ConnectCallback() {
 });
 ```
 
-Kotlin/Flow wrapper is intentionally deferred until a Kotlin
-front-end consumes Binder (Fossify fork RCS seam): the Binder
-contract above is the stable part; wrapping it in `Flow` before
-a consumer exists would be speculative. The intended Kotlin
-shape then mirrors the spec sketch (`connect(context)`,
-`sendText(recipient, text)`, `messages(id)` flows) over these
-same calls.
+Kotlin/Flow wrapper (`HostMessagingFlowClient`, coroutines):
+thin facade over the Java client — `suspend fun connect()`
+(throws `SecurityException` on denial), `val events: Flow<HostEvent>`
+(inbound + send-status), suspend `sendText`/`sendMultimedia`/
+`listConversations`/`listMessages`/`transports` returning typed
+`ConversationSummary`/`MessageSummary` instead of Bundles.
+Compile-verified in the release AAR (`binder-release.aar`
+contains the client classes); on-device exercise pending a
+Kotlin consumer (Fossify fork RCS seam) — not yet claimed
+device-proven. History queries are snapshots (suspend calls),
+not live flows; live updates arrive via `events`. The Java
+client remains the proven path (sample app, device-verified).
 
 ## Security gates (see SECURITY.md)
 
