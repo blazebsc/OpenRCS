@@ -1,10 +1,10 @@
-# QUIK integration guide (OpenRCS → QUIK, inspected at quik-sms/quik@0254204)
+# QUIK integration guide (OpenRCS → QUIK, inspected at quik-sms/quik@0254204, re-verified at @ca9c7361)
 
 QUIK modules: `presentation` (app/UI), `android-smsmms` (PDU layer),
 `domain` (`MessageRepository` contract + `Send*` interactors), `data`
 (`MessageRepositoryImpl`, `QkTransaction` over SmsManager), `common`.
 Groovy Gradle, minSdk 23, compileSdk 34. QUIK is GPL-3.0; the two adapter
-files below are GPL-3.0 too and must NOT be copied into the Apache-2.0 core.
+files below are GPL-3.0 too (project licence GPL-3.0-only since 2026-12-24).
 
 ## Seam
 `MessageRepository.sendNewMessages/sendMessage` funnel every send
@@ -21,7 +21,10 @@ files below are GPL-3.0 too and must NOT be copied into the Apache-2.0 core.
        }
    }
    ```
-   and in `data/build.gradle`: `implementation 'org.openrcs:sdk-api'`.
+   and in **both** `data/build.gradle` and `presentation/build.gradle`:
+   `implementation 'org.openrcs:sdk-api'` (presentation's kapt needs the
+   `RcsClient` type visible for `provideRcsClient()` — found 2026-12-25
+   when extending verification from `:data` to `:presentation`).
 2. Copy `RcsGate.kt` + `RcsMessageRepository.kt` to
    `data/src/main/java/dev/octoshrimpy/quik/repository/`.
 3. One-line rebind in
@@ -46,11 +49,16 @@ files below are GPL-3.0 too and must NOT be copied into the Apache-2.0 core.
 ## Do not
 Push to QUIK upstream, open PRs, or publish a fork without explicit approval.
 
-## Verification (2026-10-13, local scratch clone only)
-`quik-sms/quik@0254204` + the two adapter files + AppModule rebind +
-composite `includeBuild('../OpenRCS')` + `implementation 'org.openrcs:sdk-api'`:
-`:data:assembleDebug` **BUILD SUCCESSFUL**, Dagger factories generated for
-both classes. Environment notes (clone-only, not part of the patch): Gradle
+## Verification (2026-10-13 at @0254204; re-verified 2026-12-25 at @ca9c7361)
+Scratch clone + the two adapter files + AppModule rebind +
+`provideRcsClient() = null` + composite `includeBuild('../OpenRCS')` +
+`implementation 'org.openrcs:sdk-api'` in data **and** presentation:
+`:data:assembleDebug` and `:presentation:assembleDebug` **BUILD SUCCESSFUL**
+(2026-12-25 run), Dagger factories generated for both classes
+(`RcsGate_Factory`, `RcsMessageRepository_Factory`). Seam files
+(`MessageRepositoryImpl`, `MessageRepository`, `AppModule` rebind point)
+are byte-identical between 0254204 and ca9c7361 (empty diff).
+Environment notes (clone-only, not part of the patch): Gradle
 8.10.2 (QUIK wrapper 8.2 predates the composite's AGP requirement), JDK 17
 (Kotlin 1.7 kapt vs module walls), kapt `--add-opens jdk.compiler/*` in the
 clone's `gradle.properties`. With `provideRcsClient() = null` the gate always
