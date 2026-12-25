@@ -155,6 +155,38 @@ public class HostService extends Service {
             // Binder.clearCallingIdentity not needed: remove by binder equality.
             listeners.remove(listener);
         }
+
+        @Override
+        public java.util.List<android.os.Bundle> listConversations() {
+            checkCaller();
+            java.util.List<android.os.Bundle> out = new java.util.ArrayList<>();
+            ConversationStore store = new ConversationStore(getContentResolver());
+            for (ConversationStore.ConversationRow row : store.conversations()) {
+                android.os.Bundle bundle = new android.os.Bundle();
+                bundle.putString("id", String.valueOf(row.threadId));
+                bundle.putString("address", row.address);
+                bundle.putString("snippet", row.snippet);
+                bundle.putLong("date_ms", row.dateMillis);
+                out.add(bundle);
+            }
+            return out;
+        }
+
+        @Override
+        public java.util.List<android.os.Bundle> listMessages(String threadId) {
+            checkCaller();
+            java.util.List<android.os.Bundle> out = new java.util.ArrayList<>();
+            long thread;
+            try {
+                thread = Long.parseLong(threadId);
+            } catch (NumberFormatException e) {
+                return out;
+            }
+            appendSmsMessages(out, thread);
+            appendMmsMessages(out, thread);
+            out.sort((a, b) -> Long.compare(a.getLong("date_ms"), b.getLong("date_ms")));
+            return out;
+        }
     };
 
     private OpenRcsApp app() {
@@ -206,6 +238,100 @@ public class HostService extends Service {
         }
         throw new SecurityException(
                 "OpenRCS host: calling package not consented: " + java.util.Arrays.toString(packages));
+    }
+
+    // Provider queries degrade to empty on SecurityException (host
+    // lacks SMS role/permissions): clients see "no history", never
+    // a fabricated success. Bodies are returned to the consented
+    // same-signature caller only (checkCaller above).
+    private void appendSmsMessages(java.util.List<android.os.Bundle> out, long threadId) {
+        android.database.Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(Telephony.Sms.CONTENT_URI,
+                    new String[]{Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY,
+                            Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.SUBSCRIPTION_ID},
+                    Telephony.Sms.THREAD_ID + "=?",
+                    new String[]{String.valueOf(threadId)}, Telephony.Sms.DATE + " ASC");
+            if (cursor == null) {
+                return;
+            }
+            while (cursor.moveToNext()) {
+                android.os.Bundle bundle = new android.os.Bundle();
+                long id = cursor.getLong(0);
+                bundle.putString("id", "sms:" + id);
+                bundle.putString("thread_id", String.valueOf(threadId));
+                bundle.putString("address", cursor.isNull(1) ? null : cursor.getString(1));
+                bundle.putString("body", cursor.isNull(2) ? null : cursor.getString(2));
+                bundle.putLong("date_ms", cursor.getLong(3));
+                bundle.putInt("box", cursor.getInt(4));
+                bundle.putString("transport", Transport.SMS.name());
+                bundle.putInt("sub_id", cursor.getInt(5));
+                out.add(bundle);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "sms history query failed", e);
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+    }
+
+    private void appendMmsMessages(java.util.List<android.os.Bundle> out, long threadId) {
+        android.database.Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(Telephony.Mms.CONTENT_URI,
+                    new String[]{Telephony.Mms._ID, Telephony.Mms.DATE,
+                            Telephony.Mms.MESSAGE_BOX, Telephony.Mms.SUBSCRIPTION_ID},
+                    Telephony.Mms.THREAD_ID + "=?",
+                    new String[]{String.valueOf(threadId)}, Telephony.Mms.DATE + " ASC");
+            if (cursor == null) {
+                return;
+            }
+            while (cursor.moveToNext()) {
+                android.os.Bundle bundle = new android.os.Bundle();
+                long id = cursor.getLong(0);
+                bundle.putString("id", "mms:" + id);
+                bundle.putString("thread_id", String.valueOf(threadId));
+                // MMS dates are seconds in the provider.
+                bundle.putLong("date_ms", cursor.getLong(1) * 1000L);
+                bundle.putInt("box", cursor.getInt(2));
+                bundle.putString("transport", Transport.MMS.name());
+                bundle.putInt("sub_id", cursor.getInt(3));
+                bundle.putString("body", mmsTextBody(id));
+                out.add(bundle);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "mms history query failed", e);
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+    }
+
+    /** First text/plain part body of an MMS, or null. Bounded read. */
+    private String mmsTextBody(long mmsId) {
+        android.database.Cursor cursor = null;
+        try {
+            android.net.Uri partUri = Telephony.Mms.CONTENT_URI.buildUpon()
+                    .appendPath(String.valueOf(mmsId)).appendPath("part").build();
+            cursor = getContentResolver().query(partUri,
+                    new String[]{Telephony.Mms.Part.CONTENT_TYPE, Telephony.Mms.Part.TEXT},
+                    Telephony.Mms.Part.CONTENT_TYPE + "=?",
+                    new String[]{"text/plain"}, null);
+            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(1)) {
+                String text = cursor.getString(1);
+                return text == null ? null : text.substring(0, Math.min(text.length(), 4096));
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "mms part query failed", e);
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return null;
     }
 
     private Attachment writeAttachment(byte[] bytes, String mimeType, String fileName) {

@@ -51,16 +51,24 @@ Modules:
   prefs). Default-deny verified (sample rejected with its
   package named); seeded grant verified (`connected`).
   Client maps denial to `onFailed("host denied access: …")`.
-- NOT yet: scoped permissions (send-only vs read),
-  history/conversation queries (interface intentionally has
-  none in v1 — no DB exposure), grant UI (debug seeding via
-  run-as today).
+- History queries **device-tested 2026-12-25**:
+  `listConversations()` (via Samsung-hardened
+  `ConversationStore`) and `listMessages(threadId)`
+  (direct SMS+MMS provider queries, ids prefixed
+  `sms:`/`mms:`, transport tagged, MMS text from first
+  `text/plain` part, bounded 4096 chars). Sample logged
+  `conversations=22 thread=624 messages=16` with the host
+  NOT holding the SMS role (retained READ_SMS grant);
+  bodies never logged. Failures degrade to empty lists.
+- NOT yet: scoped permissions (send-only vs read), grant UI
+  (debug seeding via run-as today), live event streams for
+  history changes (clients poll or use provider observers).
 - No message bodies/numbers logged by the new code beyond the
   pre-existing transport logs (address length only).
 
 ## Next hardening (in order)
-1. Conversation/message query methods (provider-backed, scoped),
-   then inbound MMS surfacing (provider observer → listener).
-2. Consent grant UI in host app; scoped permissions.
+1. Inbound MMS surfacing (provider observer → listener);
+   scoped permissions (send-only vs history read).
+2. Consent grant UI in host app.
 3. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
    (Fossify fork is that consumer; see fossify-adapter.md).

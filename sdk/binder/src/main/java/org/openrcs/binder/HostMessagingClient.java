@@ -175,6 +175,15 @@ public final class HostMessagingClient {
         return requireHost().sendText(subscriptionId, conversationId, to, body);
     }
 
+    /** Provider-backed history. Keys documented on IOpenRcsHost. */
+    public java.util.List<android.os.Bundle> listConversations() throws RemoteException {
+        return requireHost().listConversations();
+    }
+
+    public java.util.List<android.os.Bundle> listMessages(String threadId) throws RemoteException {
+        return requireHost().listMessages(threadId);
+    }
+
     /** Returns the message id; attachmentBytes may be null for text-only MMS. */
     public String sendMultimedia(int subscriptionId, String conversationId, String to,
             String text, byte[] attachmentBytes, String mimeType, String fileName)

@@ -62,6 +62,17 @@ public class SampleActivity extends Activity {
                     append("api=" + c.getApiVersion()
                             + " transports=" + Arrays.toString(c.getTransports())
                             + "\n" + c.getBackendDetail());
+                    java.util.List<android.os.Bundle> conversations = c.listConversations();
+                    append("conversations=" + conversations.size());
+                    android.util.Log.i("OpenRCS-Binder",
+                            "conversations=" + conversations.size());
+                    if (!conversations.isEmpty()) {
+                        String threadId = conversations.get(0).getString("id");
+                        java.util.List<android.os.Bundle> messages = c.listMessages(threadId);
+                        append("first thread=" + threadId + " messages=" + messages.size());
+                        android.util.Log.i("OpenRCS-Binder",
+                                "thread=" + threadId + " messages=" + messages.size());
+                    }
                     maybeDebugSend(c);
                 } catch (Exception e) {
                     append("host call failed: " + e);

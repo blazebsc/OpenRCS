@@ -8,8 +8,10 @@
   Practical effect: only same-signing-certificate apps can
   bind/call (debug builds, or platform-signed ROM components).
 - Exposure: send SMS/MMS, receive inbound-SMS and send-status
-  events, read backend capability summary. No provider rows,
-  no history queries, no raw database access in v1.
+  events, read backend capability summary, and (consented
+  callers) provider-backed conversation/message history via
+  typed Bundle queries. No raw database/provider-Uri access;
+  query failures degrade to empty lists.
 - Denial path device-tested 2026-12-25 (alt-signed client
   rejected at bind; client reports `onFailed`, no crash).
 - Consent gate device-tested 2026-12-25: same-signed
