@@ -76,16 +76,17 @@ Modules:
   sample: registration denied → `onFailed`. Full-scope
   sample: all green. Service manifest permission removed;
   per-method enforcement is the gate.
-- NOT yet: grant UI (debug seeding via run-as today), live
-  event streams for history changes (clients poll or use
-  provider observers).
+- Grant UI in host `MainActivity`: lists consented packages,
+  grant/revoke by name typing (same prefs). Render verified
+  via logcat 2026-12-25 (`consented=[org.openrcs.sample]`)
+  while locked; tap flow pending an unlocked pass.
+- NOT yet: live event streams for history changes (clients
+  poll or use provider observers).
 - No message bodies/numbers logged by the new code beyond the
   pre-existing transport logs (address length only).
 
 ## Next hardening (in order)
 1. Prove inbound-MMS dispatch on an unlocked device (send a
-   real MMS to the bound client); scoped permissions
-   (send-only vs history read).
-2. Consent grant UI in host app.
-3. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
+   real MMS to the bound client).
+2. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
    (Fossify fork is that consumer; see fossify-adapter.md).

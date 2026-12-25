@@ -30,6 +30,8 @@ public class MainActivity extends AppCompatActivity {
     private ConversationStore store;
     private TextView roleBanner;
     private TextView rcsBanner;
+    private TextView consentList;
+    private android.widget.EditText consentPackage;
     private boolean smsRoleHeld;
 
     private final ActivityResultLauncher<Intent> roleRequest =
@@ -55,6 +57,11 @@ public class MainActivity extends AppCompatActivity {
         store = new ConversationStore(getContentResolver());
         roleBanner = findViewById(R.id.roleBanner);
         rcsBanner = findViewById(R.id.rcsBanner);
+        consentList = findViewById(R.id.consentList);
+        consentPackage = findViewById(R.id.consentPackage);
+        findViewById(R.id.consentGrant).setOnClickListener(v -> setConsent(true));
+        findViewById(R.id.consentRevoke).setOnClickListener(v -> setConsent(false));
+        renderConsent();
         RecyclerView list = findViewById(R.id.conversations);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new ConversationAdapter(this, threadId -> {
@@ -137,6 +144,37 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT);
         intent.putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, getPackageName());
         roleRequest.launch(intent);
+    }
+
+    /** Binder consent grants: same prefs HostService.checkCaller reads. */
+    private void setConsent(boolean grant) {
+        String pkg = consentPackage.getText().toString().trim();
+        if (pkg.isEmpty()) {
+            return;
+        }
+        android.content.SharedPreferences.Editor editor =
+                getSharedPreferences(HostService.PREFS_CONSENT, MODE_PRIVATE).edit();
+        if (grant) {
+            editor.putBoolean(pkg, true);
+        } else {
+            editor.remove(pkg);
+        }
+        editor.apply();
+        renderConsent();
+    }
+
+    private void renderConsent() {
+        java.util.List<String> granted = new java.util.ArrayList<>();
+        java.util.Map<String, ?> all =
+                getSharedPreferences(HostService.PREFS_CONSENT, MODE_PRIVATE).getAll();
+        for (java.util.Map.Entry<String, ?> entry : all.entrySet()) {
+            if (Boolean.TRUE.equals(entry.getValue())) {
+                granted.add(entry.getKey());
+            }
+        }
+        java.util.Collections.sort(granted);
+        android.util.Log.i("OpenRCS-Consent", "consented=" + granted);
+        consentList.setText(granted.isEmpty() ? "(none)" : android.text.TextUtils.join(", ", granted));
     }
 
     private void refreshList() {

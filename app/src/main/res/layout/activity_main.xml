@@ -18,6 +18,45 @@
         android:layout_height="wrap_content"
         android:padding="12dp" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp"
+        android:text="Binder clients (consented):" />
+
+    <TextView
+        android:id="@+id/consentList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="12dp" />
+
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="8dp">
+
+        <EditText
+            android:id="@+id/consentPackage"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="package.name"
+            android:inputType="textNoSuggestions" />
+
+        <Button
+            android:id="@+id/consentGrant"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Grant" />
+
+        <Button
+            android:id="@+id/consentRevoke"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Revoke" />
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/conversations"
         android:layout_width="match_parent"

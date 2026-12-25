@@ -46,6 +46,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class HostService extends Service {
 
+    public static final String PREFS_CONSENT = "binder-consent";
     public static final String PERMISSION_BIND_HOST = "org.openrcs.messenger.BIND_HOST";
     public static final String PERMISSION_SEND = "org.openrcs.messenger.BIND_HOST_SEND";
     public static final String PERMISSION_READ = "org.openrcs.messenger.BIND_HOST_READ";
@@ -232,7 +233,7 @@ public class HostService extends Service {
             throw new SecurityException("OpenRCS host: unknown calling uid");
         }
         android.content.SharedPreferences consent =
-                getSharedPreferences("binder-consent", MODE_PRIVATE);
+                getSharedPreferences(PREFS_CONSENT, MODE_PRIVATE);
         for (String pkg : packages) {
             if (consent.getBoolean(pkg, false)) {
                 return;
