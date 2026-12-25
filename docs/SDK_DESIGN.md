@@ -56,10 +56,13 @@ thin facade over the Java client — `suspend fun connect()`
 `ConversationSummary`/`MessageSummary` instead of Bundles.
 Device-exercised 2026-12-25 via the sample's
 `FlowSampleActivity`: connect + `listConversations` (23) +
-`listMessages` (16) over the Flow client, events collector
-armed. History queries are snapshots (suspend calls), not
-live flows; live updates arrive via `events`. The Java
-client remains equally proven (Java sample, device-verified).
+`listMessages` (16) over the Flow client, and the events
+flow delivered both a send-status event (`status=SENT`)
+and an inbound-SMS event (`event text from=+6427…`) from a
+real same-device Spark→Skinny SMS. History queries are
+snapshots (suspend calls), not live flows; live updates
+arrive via `events`. The Java client remains equally
+proven (Java sample, device-verified).
 
 ## Security gates (see SECURITY.md)
 
