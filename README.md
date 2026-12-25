@@ -37,9 +37,11 @@ APKs: `app/build/outputs/apk/debug/app-debug.apk`,
 `samples/basic/build/outputs/apk/debug/basic-debug.apk`.
 
 ## Next tasks
-- Prove inbound-MMS Binder dispatch on an unlocked S23 (needs the
-  phone unlocked by its owner; observer seeding already verified).
-- Scoped Binder permissions, consent grant UI, Kotlin/Flow client
-  wrapper for Kotlin front-ends (see `docs/ROADMAP.md`).
+- Publication: create the project remote and push (repo currently
+  has no git remote) — maintainer action.
 - RCS: revisit only on the triggers in
-  `docs/research/rcs-spike-decision.md`. No live-RCS claim is made.
+  `docs/research/rcs-spike-decision.md` (GrapheneOS code landing,
+  rcs-rs passing Sync, Spark publishing an ACS, ROM partner path).
+  No live-RCS claim is made.
+- Kotlin/Flow client is device-exercised; Fossify fork product
+  work (RCS-only additions) starts when an RCS transport exists.
