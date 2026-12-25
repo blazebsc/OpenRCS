@@ -31,7 +31,11 @@ Events (`IOpenRcsListener`): `onTextReceived`,
 `onSendStatus(messageId, status, transport, error, detail)`
 with enum *names* as strings. Failures are reported, never
 converted to fake success (device-proven: Skinny baseline SMS
-failure surfaced as `FAILED` over Binder).
+failure surfaced as `FAILED` over Binder). SMS delivery
+receipts dispatch a follow-up `DELIVERED` status when the
+carrier returns a report (wired transport→client→Binder and
+unit-tested; not observed within 60 s on a same-device
+Spark→Skinny test — carrier-dependent, not claimed there).
 
 ## Client usage (Java today)
 
@@ -75,6 +79,10 @@ proven (Java sample, device-verified).
 
 ## Compatibility policy
 
-`getApiVersion()` gates breaking changes. v1 additions must be
-additive (new AIDL methods only appended; Bundle keys additive).
-In-process `sdk/api` follows semver per `sdk.md`.
+`getApiVersion()` gates breaking changes (AIDL v2 appended
+`sendMultimediaGroup`). New AIDL methods MUST be appended at
+the end of the interface — transaction codes follow declaration
+order; inserting mid-interface shifts codes and breaks older
+clients (caught on device 2026-12-25, fixed by appending +
+version bump). Bundle keys additive only. In-process
+`sdk/api` follows semver per `sdk.md`.

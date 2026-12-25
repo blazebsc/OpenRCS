@@ -28,7 +28,7 @@ public final class HostMessagingClient {
     public static final String HOST_PACKAGE = "org.openrcs.messenger";
     public static final String HOST_SERVICE_CLASS = "org.openrcs.messenger.HostService";
     public static final String ACTION_BIND_HOST = "org.openrcs.BIND_HOST";
-    public static final int API_VERSION = 1;
+    public static final int API_VERSION = 2;
 
     public interface Listener {
         void onTextReceived(ReceivedText text);

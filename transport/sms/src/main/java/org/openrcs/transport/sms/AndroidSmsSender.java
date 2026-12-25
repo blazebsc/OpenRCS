@@ -144,9 +144,9 @@ public final class AndroidSmsSender implements SmsClient.Sender {
     public final BroadcastReceiver deliveredReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context ctx, Intent intent) {
-            // Delivery is informational; the send future completes at SENT.
-            android.util.Log.d("OpenRCS-Send", "deliveredPI id="
-                    + intent.getStringExtra(EXTRA_MESSAGE_ID) + " result=" + getResultCode());
+            // Delivery is informational for the send future (completes at
+            // SENT) but drives DELIVERED status via the callback.
+            onDeliveredResult(intent.getStringExtra(EXTRA_MESSAGE_ID), getResultCode());
         }
     };
 
@@ -167,9 +167,20 @@ public final class AndroidSmsSender implements SmsClient.Sender {
         }
     }
 
+    private volatile java.util.function.Consumer<String> deliveredCallback;
+
+    /** Host wires this to SmsClient.dispatchDelivered (delivery receipts). */
+    public void setDeliveredCallback(java.util.function.Consumer<String> callback) {
+        this.deliveredCallback = callback;
+    }
+
     public void onDeliveredResult(String messageId, int resultCode) {
         android.util.Log.d("OpenRCS-Send", "deliveredPI id=" + messageId
                 + " result=" + resultCode);
+        java.util.function.Consumer<String> callback = deliveredCallback;
+        if (resultCode == Activity.RESULT_OK && callback != null) {
+            callback.accept(messageId);
+        }
     }
 
     /** Default SMS apps persist outbound SMS themselves; otherwise history loses them. */

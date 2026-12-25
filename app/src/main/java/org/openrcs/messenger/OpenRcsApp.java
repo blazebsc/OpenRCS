@@ -24,6 +24,7 @@ public class OpenRcsApp extends Application {
         super.onCreate();
         smsSender = new AndroidSmsSender(this);
         smsClient = new SmsClient(smsSender);
+        smsSender.setDeliveredCallback(id -> smsClient.dispatchDelivered(id));
         mmsSender = new AndroidMmsSender(this);
         mmsClient = new MmsClient(mmsSender);
     }

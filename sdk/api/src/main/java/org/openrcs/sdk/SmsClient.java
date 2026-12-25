@@ -28,6 +28,17 @@ public final class SmsClient {
     private final Sender sender;
     private final CopyOnWriteArrayList<SmsListener> listeners = new CopyOnWriteArrayList<>();
 
+    // Sent messages awaiting a delivery receipt, eldest evicted past cap
+    // (numbers that never send delivery reports must not leak forever).
+    private final java.util.Map<String, Message> awaitingDelivery =
+            java.util.Collections.synchronizedMap(
+                    new java.util.LinkedHashMap<String, Message>(16, 0.75f, true) {
+                        @Override
+                        protected boolean removeEldestEntry(java.util.Map.Entry<String, Message> eldest) {
+                            return size() > 128;
+                        }
+                    });
+
     public SmsClient(Sender sender) {
         if (sender == null) {
             throw new IllegalArgumentException("sender must not be null");
@@ -61,16 +72,33 @@ public final class SmsClient {
         return sender.sendText(subscriptionId, message).whenComplete((result, error) -> {
             if (result instanceof MessagingResult.Success) {
                 Message sent = ((MessagingResult.Success<Message>) result).value();
+                awaitingDelivery.put(sent.id(), sent);
                 dispatchStatus(sent.id(), sent.status(), result);
             } else if (result instanceof MessagingResult.Failure) {
                 MessagingResult.Failure<Message> failure = (MessagingResult.Failure<Message>) result;
+                awaitingDelivery.remove(message.id());
                 dispatchStatus(message.id(), MessageStatus.FAILED,
                         MessagingResult.failure(failure.error(), failure.detail()));
             } else {
+                awaitingDelivery.remove(message.id());
                 dispatchStatus(message.id(), MessageStatus.FAILED,
                         MessagingResult.failure(MessagingError.UNKNOWN, String.valueOf(error)));
             }
         });
+    }
+
+    /**
+     * Delivery receipt from the transport (wired by the host app from
+     * its delivered-PendingIntent receiver). Dispatches DELIVERED to
+     * listeners once; unknown/stale ids are ignored.
+     */
+    public void dispatchDelivered(String messageId) {
+        Message sent = messageId == null ? null : awaitingDelivery.remove(messageId);
+        if (sent == null) {
+            return;
+        }
+        dispatchStatus(sent.id(), MessageStatus.DELIVERED,
+                MessagingResult.success(sent.withStatus(MessageStatus.DELIVERED), Transport.SMS));
     }
 
     /** Called by the host's SMS receiver for every inbound segment batch. */

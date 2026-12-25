@@ -72,6 +72,31 @@ public class SmsClientTest {
     }
 
     @Test
+    public void deliveredDispatchesOnceAfterSent() {
+        SmsClient client = new SmsClient((sub, msg) -> CompletableFuture.completedFuture(
+                MessagingResult.success(msg.withStatus(MessageStatus.SENT), Transport.SMS)));
+        RecordingListener listener = new RecordingListener();
+        client.addListener(listener);
+        MessagingResult<Message> result = client.sendText(1, "c1", "+6421000000", "hi").join();
+        String id = ((MessagingResult.Success<Message>) result).value().id();
+        client.dispatchDelivered(id);
+        assertEquals(Arrays.asList(MessageStatus.SENT, MessageStatus.DELIVERED), listener.statuses);
+        // Second receipt for same id is ignored.
+        client.dispatchDelivered(id);
+        assertEquals(2, listener.statuses.size());
+    }
+
+    @Test
+    public void deliveredForUnknownIdIgnored() {
+        SmsClient client = new SmsClient((sub, msg) -> CompletableFuture.completedFuture(
+                MessagingResult.success(msg.withStatus(MessageStatus.SENT), Transport.SMS)));
+        RecordingListener listener = new RecordingListener();
+        client.addListener(listener);
+        client.dispatchDelivered("no-such-id");
+        assertTrue(listener.statuses.isEmpty());
+    }
+
+    @Test
     public void inboundDispatchReachesAllListeners() {
         SmsClient client = new SmsClient((sub, msg) -> null);
         RecordingListener a = new RecordingListener();

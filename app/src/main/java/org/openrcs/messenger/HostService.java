@@ -100,7 +100,7 @@ public class HostService extends Service {
         @Override
         public int getApiVersion() {
             checkCaller(PERMISSION_READ);
-            return 1;
+            return 2;
         }
 
         @Override
