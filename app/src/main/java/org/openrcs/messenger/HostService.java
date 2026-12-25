@@ -47,6 +47,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class HostService extends Service {
 
     public static final String PERMISSION_BIND_HOST = "org.openrcs.messenger.BIND_HOST";
+    public static final String PERMISSION_SEND = "org.openrcs.messenger.BIND_HOST_SEND";
+    public static final String PERMISSION_READ = "org.openrcs.messenger.BIND_HOST_READ";
     private static final String TAG = "OpenRcsHost";
 
     private final CopyOnWriteArrayList<IOpenRcsListener> listeners = new CopyOnWriteArrayList<>();
@@ -96,13 +98,13 @@ public class HostService extends Service {
     private final IOpenRcsHost.Stub binder = new IOpenRcsHost.Stub() {
         @Override
         public int getApiVersion() {
-            checkCaller();
+            checkCaller(PERMISSION_READ);
             return 1;
         }
 
         @Override
         public String[] getTransports() {
-            checkCaller();
+            checkCaller(PERMISSION_READ);
             boolean smsRole = SubscriptionManager.getDefaultSmsSubscriptionId()
                     != SubscriptionManager.INVALID_SUBSCRIPTION_ID
                     && isDefaultSmsApp();
@@ -112,14 +114,14 @@ public class HostService extends Service {
 
         @Override
         public String getBackendDetail() {
-            checkCaller();
+            checkCaller(PERMISSION_READ);
             BackendReport report = app().backendReport(isDefaultSmsApp());
             return report.rcsDetail();
         }
 
         @Override
         public String sendText(int subscriptionId, String conversationId, String to, String body) {
-            checkCaller();
+            checkCaller(PERMISSION_SEND);
             String id = UUID.randomUUID().toString();
             Message message = new Message(id, conversationId == null ? "" : conversationId,
                     new Participant(to, null), body == null ? "" : body,
@@ -131,7 +133,7 @@ public class HostService extends Service {
         @Override
         public String sendMultimedia(int subscriptionId, String conversationId, String to,
                 String text, byte[] attachmentBytes, String mimeType, String fileName) {
-            checkCaller();
+            checkCaller(PERMISSION_SEND);
             Attachment attachment = null;
             if (attachmentBytes != null && attachmentBytes.length > 0) {
                 attachment = writeAttachment(attachmentBytes, mimeType, fileName);
@@ -146,7 +148,7 @@ public class HostService extends Service {
 
         @Override
         public void registerListener(IOpenRcsListener listener) {
-            checkCaller();
+            checkCaller(PERMISSION_SEND);
             if (listener != null && !listeners.contains(listener)) {
                 listeners.add(listener);
             }
@@ -154,14 +156,14 @@ public class HostService extends Service {
 
         @Override
         public void unregisterListener(IOpenRcsListener listener) {
-            checkCaller();
+            checkCaller(PERMISSION_SEND);
             // Binder.clearCallingIdentity not needed: remove by binder equality.
             listeners.remove(listener);
         }
 
         @Override
         public java.util.List<android.os.Bundle> listConversations() {
-            checkCaller();
+            checkCaller(PERMISSION_READ);
             java.util.List<android.os.Bundle> out = new java.util.ArrayList<>();
             ConversationStore store = new ConversationStore(getContentResolver());
             for (ConversationStore.ConversationRow row : store.conversations()) {
@@ -177,7 +179,7 @@ public class HostService extends Service {
 
         @Override
         public java.util.List<android.os.Bundle> listMessages(String threadId) {
-            checkCaller();
+            checkCaller(PERMISSION_READ);
             java.util.List<android.os.Bundle> out = new java.util.ArrayList<>();
             long thread;
             try {
@@ -205,14 +207,21 @@ public class HostService extends Service {
         }
     }
 
-    private void checkCaller() {
+    private void checkCaller(String scopedPermission) {
         // Same-uid (own UI in-process probes) passes.
         int callingUid = Binder.getCallingUid();
         if (callingUid == android.os.Process.myUid()) {
             return;
         }
-        // Cross-app gate 1: signature permission (same cert).
-        enforceCallingPermission(PERMISSION_BIND_HOST, "OpenRCS host: signature permission required");
+        // Cross-app gate 1: scoped signature permission (same cert).
+        // Legacy BIND_HOST grants both scopes (pre-scope clients).
+        try {
+            enforceCallingPermission(scopedPermission,
+                    "OpenRCS host: signature permission required");
+        } catch (SecurityException scopedDenied) {
+            enforceCallingPermission(PERMISSION_BIND_HOST,
+                    "OpenRCS host: signature permission required");
+        }
         // Cross-app gate 2: consent. System apps bypass (ROM shape:
         // platform-signed priv-app front-ends); ordinary same-signed
         // callers need an explicit per-package grant in the

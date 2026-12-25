@@ -69,9 +69,16 @@ Modules:
   silently ignored by Samsung's provider (verified), so a
   genuine inbound MMS to an unlocked, bound client is still
   needed to prove dispatch end-to-end. Do not claim it yet.
-- NOT yet: scoped permissions (send-only vs read), grant UI
-  (debug seeding via run-as today), live event streams for
-  history changes (clients poll or use provider observers).
+- Scoped permissions **device-tested 2026-12-25**:
+  `BIND_HOST_SEND` (sends + listener) vs `BIND_HOST_READ`
+  (history + metadata), legacy `BIND_HOST` grants both.
+  Send-only sample: connected, READ denied. Read-only
+  sample: registration denied → `onFailed`. Full-scope
+  sample: all green. Service manifest permission removed;
+  per-method enforcement is the gate.
+- NOT yet: grant UI (debug seeding via run-as today), live
+  event streams for history changes (clients poll or use
+  provider observers).
 - No message bodies/numbers logged by the new code beyond the
   pre-existing transport logs (address length only).
 

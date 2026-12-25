@@ -81,6 +81,7 @@ public class SampleActivity extends Activity {
                     }
                     maybeDebugSend(c);
                 } catch (Exception e) {
+                    android.util.Log.i("OpenRCS-Binder", "host call failed: " + e);
                     append("host call failed: " + e);
                 }
             }

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Same-signature gate for the host Binder service (debug builds share the debug key). -->
-    <uses-permission android:name="org.openrcs.messenger.BIND_HOST" />
+    <!-- Scoped same-signature gates for the host Binder service (debug builds share the debug key). -->
+    <uses-permission android:name="org.openrcs.messenger.BIND_HOST_SEND" />
+    <uses-permission android:name="org.openrcs.messenger.BIND_HOST_READ" />
 
     <application
         android:label="OpenRCS Sample"

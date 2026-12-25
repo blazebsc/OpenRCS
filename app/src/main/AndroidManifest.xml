@@ -22,10 +22,18 @@
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
-    <!-- Binder host gate (v1): signature-level, same-signed callers only.
-         Service also re-checks per call. See docs/SECURITY.md. -->
+    <!-- Binder host gates (v1): signature-level, same-signed callers only.
+         Service re-checks per call: SEND scope (sends + events) vs READ
+         scope (history + capability info). Legacy BIND_HOST grants both.
+         See docs/SECURITY.md. -->
     <permission
         android:name="org.openrcs.messenger.BIND_HOST"
+        android:protectionLevel="signature" />
+    <permission
+        android:name="org.openrcs.messenger.BIND_HOST_SEND"
+        android:protectionLevel="signature" />
+    <permission
+        android:name="org.openrcs.messenger.BIND_HOST_READ"
         android:protectionLevel="signature" />
     <uses-permission android:name="org.openrcs.messenger.BIND_HOST" />
 
@@ -110,7 +118,6 @@
         <!-- Binder host service (v1): SMS/MMS + status events for same-signed apps. -->
         <service
             android:name=".HostService"
-            android:permission="org.openrcs.messenger.BIND_HOST"
             android:exported="true">
             <intent-filter>
                 <action android:name="org.openrcs.BIND_HOST" />

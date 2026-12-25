@@ -1,10 +1,14 @@
 # Security model (v1, evolving)
 
 ## Binder host (`sdk:binder` + `HostService`)
-- Gate: custom signature-level permission
-  `org.openrcs.messenger.BIND_HOST`, enforced by the manifest
-  and re-checked per call (`enforceCallingPermission`;
-  same-uid callers bypass — they are the host itself).
+- Gate: custom signature-level permissions, re-checked per
+  call (`enforceCallingPermission`; same-uid callers bypass —
+  they are the host itself). Scopes (device-tested 2026-12-25):
+  `BIND_HOST_SEND` = sendText/sendMultimedia + listener
+  registration; `BIND_HOST_READ` = history queries +
+  capability metadata. Legacy `BIND_HOST` grants both.
+  Service has no manifest permission (bind open, methods
+  gated) so single-scope clients can connect.
   Practical effect: only same-signing-certificate apps can
   bind/call (debug builds, or platform-signed ROM components).
 - Exposure: send SMS/MMS, receive inbound-SMS and send-status
@@ -22,7 +26,7 @@
   `<boolean name="PKG" value="true"/>`, restart host) allows
   the same client. System/updated-system apps bypass (ROM
   shape). Grant UI still TODO.
-- NOT done yet: scoped permissions (send-only vs events).
+- NOT done yet: grant UI (debug run-as seeding today).
   Tracked in `research/binder-host.md`.
 
 ## In-process SDK (`sdk:api` + transports)
