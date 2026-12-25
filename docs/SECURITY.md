@@ -12,8 +12,16 @@
   no history queries, no raw database access in v1.
 - Denial path device-tested 2026-12-25 (alt-signed client
   rejected at bind; client reports `onFailed`, no crash).
-- NOT done yet: per-app user-consent allowlist, scoped
-  permissions. Tracked in `research/binder-host.md`.
+- Consent gate device-tested 2026-12-25: same-signed
+  non-system callers are denied by default
+  (`calling package not consented: [org.openrcs.sample]`);
+  granting via the `binder-consent` prefs (debug seeding:
+  `run-as … cp` a prefs XML with
+  `<boolean name="PKG" value="true"/>`, restart host) allows
+  the same client. System/updated-system apps bypass (ROM
+  shape). Grant UI still TODO.
+- NOT done yet: scoped permissions (send-only vs events).
+  Tracked in `research/binder-host.md`.
 
 ## In-process SDK (`sdk:api` + transports)
 - Same-process trust only: linking the module is the trust

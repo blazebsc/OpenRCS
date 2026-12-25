@@ -45,16 +45,22 @@ Modules:
   bind `SecurityException` and reports `onFailed("bind
   denied: …")` instead of crashing (verified, 0 crashes);
   debug-signed sample reconnects fine.
-- NOT yet: per-app user-consent allowlist, scoped permissions
-  (send-only vs read), history/conversation queries (interface
-  intentionally has none in v1 — no DB exposure).
+- Consent allowlist **device-tested 2026-12-25**: gate 2 in
+  `HostService.checkCaller()` — signature permission AND
+  (system app OR per-package grant in `binder-consent`
+  prefs). Default-deny verified (sample rejected with its
+  package named); seeded grant verified (`connected`).
+  Client maps denial to `onFailed("host denied access: …")`.
+- NOT yet: scoped permissions (send-only vs read),
+  history/conversation queries (interface intentionally has
+  none in v1 — no DB exposure), grant UI (debug seeding via
+  run-as today).
 - No message bodies/numbers logged by the new code beyond the
   pre-existing transport logs (address length only).
 
 ## Next hardening (in order)
-1. Consent allowlist (per-calling-package opt-in stored by host,
-   checked alongside the permission).
-2. Conversation/message query methods (provider-backed, scoped),
+1. Conversation/message query methods (provider-backed, scoped),
    then inbound MMS surfacing (provider observer → listener).
+2. Consent grant UI in host app; scoped permissions.
 3. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
    (Fossify fork is that consumer; see fossify-adapter.md).

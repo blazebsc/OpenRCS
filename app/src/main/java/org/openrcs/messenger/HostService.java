@@ -171,12 +171,41 @@ public class HostService extends Service {
     }
 
     private void checkCaller() {
-        // Same-uid (own UI in-process probes) passes; signature
-        // permission is the cross-app gate enforced by the manifest.
-        if (Binder.getCallingUid() == android.os.Process.myUid()) {
+        // Same-uid (own UI in-process probes) passes.
+        int callingUid = Binder.getCallingUid();
+        if (callingUid == android.os.Process.myUid()) {
             return;
         }
+        // Cross-app gate 1: signature permission (same cert).
         enforceCallingPermission(PERMISSION_BIND_HOST, "OpenRCS host: signature permission required");
+        // Cross-app gate 2: consent. System apps bypass (ROM shape:
+        // platform-signed priv-app front-ends); ordinary same-signed
+        // callers need an explicit per-package grant in the
+        // "binder-consent" prefs (debug seeding via run-as; grant
+        // UI is a follow-up, see docs/SECURITY.md).
+        String[] packages = getPackageManager().getPackagesForUid(callingUid);
+        if (packages == null) {
+            throw new SecurityException("OpenRCS host: unknown calling uid");
+        }
+        android.content.SharedPreferences consent =
+                getSharedPreferences("binder-consent", MODE_PRIVATE);
+        for (String pkg : packages) {
+            if (consent.getBoolean(pkg, false)) {
+                return;
+            }
+            try {
+                android.content.pm.ApplicationInfo info =
+                        getPackageManager().getApplicationInfo(pkg, 0);
+                if ((info.flags & (android.content.pm.ApplicationInfo.FLAG_SYSTEM
+                        | android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) {
+                    return;
+                }
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                // keep checking other packages for this uid
+            }
+        }
+        throw new SecurityException(
+                "OpenRCS host: calling package not consented: " + java.util.Arrays.toString(packages));
     }
 
     private Attachment writeAttachment(byte[] bytes, String mimeType, String fileName) {

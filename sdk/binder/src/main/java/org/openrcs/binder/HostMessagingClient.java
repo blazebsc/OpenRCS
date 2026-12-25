@@ -76,8 +76,16 @@ public final class HostMessagingClient {
                 if (host != null) {
                     host.registerListener(binderListener);
                 }
-            } catch (RemoteException e) {
+            } catch (RemoteException | RuntimeException e) {
+                // Includes SecurityException when the host denies
+                // consent (signature ok, package not consented).
                 Log.w(TAG, "registerListener failed", e);
+                bound = false;
+                if (connectCallback != null) {
+                    connectCallback.onFailed("host denied access: " + e.getMessage());
+                    connectCallback = null;
+                }
+                return;
             }
             if (connectCallback != null) {
                 connectCallback.onConnected(HostMessagingClient.this);
