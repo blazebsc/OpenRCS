@@ -49,12 +49,17 @@ no role change made by us). Pristine clone untouched.
   `compileOnly` android.jar path hack. Production embed shape is
   proper android-library AAR modules.
 
-## MMS next step (seam identified)
+## MMS: decided NOT to wire ours into the fork (2026-12-24)
 
-`MessagingUtils.sendMmsMessage` (marked `@Deprecated("TODO:
-Move/rewrite MMS code into the app")` upstream) builds a klinker
-`Transaction` message. Replacing that body with
-`AndroidMmsSender` (single-recipient, bytes already read there)
-is the follow-up adapter; our MMS send is device-verified
-(`research/mms-send.md`), Fossify's klinker path is the legacy
-one being replaced upstream anyway.
+Maintainer correction: Fossify's existing MMS (klinker
+`Transaction` in `MessagingUtils.sendMmsMessage`, deprecated
+upstream but working) stays. Replacing working SMS/MMS in the
+fork with our transport buys nothing — the fork's missing piece
+is RCS only. Product-fork plan: Fossify native SMS/MMS untouched;
+add RCS routing at `Messaging.sendMessageCompat` (capability
+check → RCS transport when available, else existing SMS/MMS
+fallbacks) when the RCS transport exists. Our device-verified
+SMS/MMS transport lives in the scratch host / Binder shapes,
+where no Fossify sits underneath. The SMS bridge on this branch
+remains as captured prototype evidence that embedding works,
+not as the product fork's send path.

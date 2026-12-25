@@ -46,6 +46,7 @@ public final class AndroidMmsSender implements MmsClient.Sender {
 
     public static final String ACTION_MMS_SENT = "org.openrcs.transport.sms.MMS_SENT";
     public static final String EXTRA_MESSAGE_ID = "openrcs.message_id";
+    public static final String EXTRA_MMS_URI = "openrcs.mms_uri";
 
     private static final String MULTIPART_RELATED = "application/vnd.wap.multipart.related";
     private static final int MESSAGE_TYPE_SEND_REQ = 128;
@@ -110,7 +111,8 @@ public final class AndroidMmsSender implements MmsClient.Sender {
         pending.put(message.id(), new PendingSend(message, future, mmsUri));
         Intent sentIntent = new Intent(ACTION_MMS_SENT)
                 .setPackage(context.getPackageName())
-                .putExtra(EXTRA_MESSAGE_ID, message.id());
+                .putExtra(EXTRA_MESSAGE_ID, message.id())
+                .putExtra(EXTRA_MMS_URI, mmsUri.toString());
         int flags = Build.VERSION.SDK_INT >= 31
                 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                 : PendingIntent.FLAG_UPDATE_CURRENT;

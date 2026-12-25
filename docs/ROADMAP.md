@@ -42,9 +42,13 @@ F-Droid/de-Googled friendly. GrapheneOS Messaging rejected as
 base (huge, mid-rewrite Java→Compose, minSdk 36); QUIK rejected
 (older Groovy/Realm stack, low velocity). The scratch app stays
 as diagnostic/SDK sample (the capability probe lives there).
-Fork integration = adapter at Fossify's SMS/MMS seams using our
-modules (dogfoods the embed path for third parties); keep
-patches minimal and seam-shaped for upstream syncing.
+Product fork keeps Fossify's native SMS/MMS untouched and adds
+only RCS at its seams (`sendMessageCompat` routing) once the RCS
+transport exists; our SMS/MMS transport lives in the scratch
+host / Binder shapes. (Embed spike proved third-party embedding
+works — `research/fossify-adapter.md` — but swapping working
+SMS/MMS in the fork is not the plan.) Keep fork patches minimal
+and seam-shaped for upstream syncing.
 
 Sequencing: module packaging first (transport/SDK already exist
 as modules; delivers SMS/MMS value on stock today), Binder host
