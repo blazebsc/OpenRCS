@@ -215,17 +215,22 @@ public final class AndroidMmsSender implements MmsClient.Sender {
         }
         String mid = mmsUri.getLastPathSegment();
         try {
+            // Addr Uri built manually: Addr.getAddrUriForMessage needs
+            // API 30, this module's minSdk is 24 (lint NewApi). Same
+            // Uri AOSP PduPersister uses: content://mms/{id}/addr.
+            Uri addrBase = Telephony.Mms.CONTENT_URI.buildUpon()
+                    .appendPath(mid).appendPath("addr").build();
             ContentValues addr = new ContentValues();
             addr.put(Telephony.Mms.Addr.ADDRESS, recipient);
             addr.put(Telephony.Mms.Addr.TYPE, ADDR_TYPE_TO);
             addr.put(Telephony.Mms.Addr.CHARSET, MmsComposer.CHARSET_UTF8);
-            resolver.insert(Telephony.Mms.Addr.getAddrUriForMessage(mid), addr);
+            resolver.insert(addrBase, addr);
 
             ContentValues from = new ContentValues();
             from.put(Telephony.Mms.Addr.ADDRESS, INSERT_ADDRESS_TOKEN);
             from.put(Telephony.Mms.Addr.TYPE, ADDR_TYPE_FROM);
             from.put(Telephony.Mms.Addr.CHARSET, MmsComposer.CHARSET_UTF8);
-            resolver.insert(Telephony.Mms.Addr.getAddrUriForMessage(mid), from);
+            resolver.insert(addrBase, from);
 
             // Per-message part Uri (content://mms/{id}/part), as AOSP's
             // PduPersister uses. Samsung's provider rejects the global
