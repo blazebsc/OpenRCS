@@ -95,5 +95,5 @@ Modules:
   pre-existing transport logs (address length only).
 
 ## Next hardening (in order)
-1. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
-   (Fossify fork is that consumer; see fossify-adapter.md).
+1. Kotlin/Flow wrapper: DONE + device-exercised (sample
+   `FlowSampleActivity`, 2026-12-25).

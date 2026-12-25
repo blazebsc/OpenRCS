@@ -30,5 +30,6 @@ android {
 
 dependencies {
     api project(':sdk:api')
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+    // api: Flow/coroutine types appear in HostMessagingFlowClient's public surface.
+    api 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
 }

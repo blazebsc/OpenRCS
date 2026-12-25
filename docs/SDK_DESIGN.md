@@ -54,12 +54,12 @@ thin facade over the Java client — `suspend fun connect()`
 (inbound + send-status), suspend `sendText`/`sendMultimedia`/
 `listConversations`/`listMessages`/`transports` returning typed
 `ConversationSummary`/`MessageSummary` instead of Bundles.
-Compile-verified in the release AAR (`binder-release.aar`
-contains the client classes); on-device exercise pending a
-Kotlin consumer (Fossify fork RCS seam) — not yet claimed
-device-proven. History queries are snapshots (suspend calls),
-not live flows; live updates arrive via `events`. The Java
-client remains the proven path (sample app, device-verified).
+Device-exercised 2026-12-25 via the sample's
+`FlowSampleActivity`: connect + `listConversations` (23) +
+`listMessages` (16) over the Flow client, events collector
+armed. History queries are snapshots (suspend calls), not
+live flows; live updates arrive via `events`. The Java
+client remains equally proven (Java sample, device-verified).
 
 ## Security gates (see SECURITY.md)
 
