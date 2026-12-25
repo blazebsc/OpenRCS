@@ -66,9 +66,17 @@ Modules:
   and on change dispatches new inbox rows (box=1 only, sender
   from Addr type 137, text part bounded) via new
   `onMultimediaReceived`. Synthetic root-shell inserts are
-  silently ignored by Samsung's provider (verified), so a
-  genuine inbound MMS to an unlocked, bound client is still
-  needed to prove dispatch end-to-end. Do not claim it yet.
+  silently ignored by Samsung's provider (verified). Live
+  attempt 2026-12-25: sample bound (seed 8779), temporary
+  role switch, host MMS Spark→Skinny sent OK (`result=-1`,
+  2.2 s, WAP push received), but **no inbox row appeared
+  within ~5 min** on the same device — carrier-paced
+  delivery (or same-device loop suppression) not observed,
+  so dispatch could not trigger. Role restored after.
+  Also noted: temp root had reverted (shell uid 2000), so
+  the non-exported ThreadActivity needed a temporary
+  exported=true manifest flip for the debug launch
+  (reverted immediately after). Do not claim dispatch yet.
 - Scoped permissions **device-tested 2026-12-25**:
   `BIND_HOST_SEND` (sends + listener) vs `BIND_HOST_READ`
   (history + metadata), legacy `BIND_HOST` grants both.
