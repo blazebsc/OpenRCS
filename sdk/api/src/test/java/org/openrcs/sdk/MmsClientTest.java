@@ -56,6 +56,27 @@ public class MmsClientTest {
     }
 
     @Test
+    public void groupSendCarriesAllRecipientsDeduped() {
+        final List<Message> captured = new ArrayList<>();
+        MmsClient client = new MmsClient((sub, msg) -> {
+            captured.add(msg);
+            return CompletableFuture.completedFuture(
+                    MessagingResult.success(msg.withStatus(MessageStatus.SENT), Transport.MMS));
+        });
+        MessagingResult<Message> result = client.sendMultimedia(7, "g1",
+                Arrays.asList("+6421000001", "+6421000002", "+6421000001"),
+                "group hi", photo()).join();
+        assertTrue(result instanceof MessagingResult.Success);
+        assertEquals(1, captured.size());
+        Message sent = captured.get(0);
+        assertEquals("+6421000001", sent.sender().address());
+        assertEquals(2, sent.recipients().size());
+        assertEquals("+6421000002", sent.recipients().get(1).address());
+        // withStatus copies preserve recipients.
+        assertEquals(2, sent.withStatus(MessageStatus.READ).recipients().size());
+    }
+
+    @Test
     public void failureDispatchesFailedStatus() {
         MmsClient client = new MmsClient((sub, msg) -> CompletableFuture.completedFuture(
                 MessagingResult.failure(MessagingError.TRANSPORT_FAILURE, "no APN")));

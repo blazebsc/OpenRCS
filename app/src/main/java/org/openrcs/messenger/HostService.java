@@ -148,6 +148,34 @@ public class HostService extends Service {
         }
 
         @Override
+        public String sendMultimediaGroup(int subscriptionId, String conversationId,
+                String[] recipients, String text, byte[] attachmentBytes,
+                String mimeType, String fileName) {
+            checkCaller(PERMISSION_SEND);
+            if (recipients == null || recipients.length == 0) {
+                throw new IllegalArgumentException("recipients must not be empty");
+            }
+            Attachment attachment = null;
+            if (attachmentBytes != null && attachmentBytes.length > 0) {
+                attachment = writeAttachment(attachmentBytes, mimeType, fileName);
+            }
+            java.util.List<Participant> participants = new java.util.ArrayList<>();
+            for (String address : recipients) {
+                Participant participant = new Participant(address, null);
+                if (!participants.contains(participant)) {
+                    participants.add(participant);
+                }
+            }
+            String id = UUID.randomUUID().toString();
+            Message message = new Message(id, conversationId == null ? "" : conversationId,
+                    participants.get(0), text == null ? "" : text,
+                    System.currentTimeMillis(), Transport.MMS, MessageStatus.QUEUED,
+                    attachment, participants);
+            app().mmsClient().send(subscriptionId, message);
+            return id;
+        }
+
+        @Override
         public void registerListener(IOpenRcsListener listener) {
             checkCaller(PERMISSION_SEND);
             if (listener != null && !listeners.contains(listener)) {

@@ -176,7 +176,8 @@ public class ThreadActivity extends AppCompatActivity {
             to = getIntent().getStringExtra("debug_recipient");
         }
         android.util.Log.d("OpenRCS-Send", "thread=" + threadId + " to=" + (to == null ? "null" : "set"));
-        if (to == null) {
+        boolean hasGroupExtra = debuggable && getIntent().hasExtra("debug_recipients");
+        if (to == null && !hasGroupExtra) {
             Toast.makeText(this, "No recipient on this thread", Toast.LENGTH_LONG).show();
             return;
         }
@@ -186,7 +187,23 @@ public class ThreadActivity extends AppCompatActivity {
             subId = getIntent().getIntExtra("debug_sub_id", subId);
         }
         if (pendingAttachment != null) {
-            mmsClient.sendMultimedia(subId, String.valueOf(threadId), to, body, pendingAttachment);
+            // Debug builds only: --es debug_recipients "num1,num2" sends group MMS.
+            if (debuggable && getIntent().hasExtra("debug_recipients")) {
+                java.util.List<String> group = new java.util.ArrayList<>();
+                for (String part : getIntent().getStringExtra("debug_recipients").split(",")) {
+                    String trimmed = part.trim();
+                    if (!trimmed.isEmpty()) {
+                        group.add(trimmed);
+                    }
+                }
+                if (!group.isEmpty()) {
+                    mmsClient.sendMultimedia(subId, String.valueOf(threadId), group, body, pendingAttachment);
+                } else {
+                    mmsClient.sendMultimedia(subId, String.valueOf(threadId), to, body, pendingAttachment);
+                }
+            } else {
+                mmsClient.sendMultimedia(subId, String.valueOf(threadId), to, body, pendingAttachment);
+            }
             pendingAttachment = null;
             updateAttachLabel();
         } else {

@@ -198,6 +198,14 @@ public final class HostMessagingClient {
         return requireHost().listMessages(threadId);
     }
 
+    /** Group MMS. Returns the message id; outcome via listener. */
+    public String sendMultimediaGroup(int subscriptionId, String conversationId,
+            String[] recipients, String text, byte[] attachmentBytes,
+            String mimeType, String fileName) throws RemoteException {
+        return requireHost().sendMultimediaGroup(subscriptionId, conversationId, recipients,
+                text, attachmentBytes, mimeType, fileName);
+    }
+
     /** Returns the message id; attachmentBytes may be null for text-only MMS. */
     public String sendMultimedia(int subscriptionId, String conversationId, String to,
             String text, byte[] attachmentBytes, String mimeType, String fileName)

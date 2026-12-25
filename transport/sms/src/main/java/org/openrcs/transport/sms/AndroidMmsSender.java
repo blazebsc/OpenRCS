@@ -40,7 +40,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * and forwards its result code to {@link #onSentResult} (same pattern
  * as AndroidSmsSender / SentReceiver).
  *
- * v1 limits: one recipient, one attachment, no subject.
+ * Limits: multiple recipients (group MMS; one Addr row each),
+ * one attachment, no subject.
  */
 public final class AndroidMmsSender implements MmsClient.Sender {
 
@@ -77,14 +78,41 @@ public final class AndroidMmsSender implements MmsClient.Sender {
         this.context = context.getApplicationContext();
     }
 
+    /**
+     * Ordered, de-duplicated recipient addresses for a message:
+     * recipients() when present (group), else the single sender().
+     * Pure (no Android calls) so it is JVM-testable.
+     */
+    static java.util.List<String> recipientAddresses(Message message) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (org.openrcs.model.Participant participant : message.recipients()) {
+            if (participant != null && participant.address() != null
+                    && !out.contains(participant.address())) {
+                out.add(participant.address());
+            }
+        }
+        if (out.isEmpty() && message.sender() != null
+                && message.sender().address() != null) {
+            out.add(message.sender().address());
+        }
+        return out;
+    }
+
     @Override
     public CompletableFuture<MessagingResult<Message>> sendMultimedia(int subscriptionId, Message message) {
         CompletableFuture<MessagingResult<Message>> future = new CompletableFuture<>();
-        String address = message.sender().address();
-        if (address == null || !PhoneNumberUtils.isWellFormedSmsAddress(address)) {
+        java.util.List<String> recipients = recipientAddresses(message);
+        if (recipients.isEmpty()) {
             future.complete(MessagingResult.failure(
                     MessagingError.TRANSPORT_FAILURE, "malformed recipient address"));
             return future;
+        }
+        for (String address : recipients) {
+            if (!PhoneNumberUtils.isWellFormedSmsAddress(address)) {
+                future.complete(MessagingResult.failure(
+                        MessagingError.TRANSPORT_FAILURE, "malformed recipient address"));
+                return future;
+            }
         }
         SmsManager manager = managerFor(subscriptionId);
         MmsComposer.Composition composition;
@@ -98,7 +126,7 @@ public final class AndroidMmsSender implements MmsClient.Sender {
         }
         Uri mmsUri;
         try {
-            mmsUri = insertRows(composition, address, subscriptionId);
+            mmsUri = insertRows(composition, recipients, subscriptionId);
         } catch (SecurityException e) {
             future.complete(MessagingResult.failure(
                     MessagingError.PERMISSION_DENIED, "MMS provider write denied"));
@@ -183,10 +211,13 @@ public final class AndroidMmsSender implements MmsClient.Sender {
         return MmsComposer.DEFAULT_MAX_BYTES;
     }
 
-    private Uri insertRows(MmsComposer.Composition composition, String recipient,
+    private Uri insertRows(MmsComposer.Composition composition, java.util.List<String> recipients,
             int subscriptionId) throws IOException {
         ContentResolver resolver = context.getContentResolver();
-        long threadId = Telephony.Threads.getOrCreateThreadId(context, recipient);
+        long threadId = recipients.size() == 1
+                ? Telephony.Threads.getOrCreateThreadId(context, recipients.get(0))
+                : Telephony.Threads.getOrCreateThreadId(context,
+                        new java.util.LinkedHashSet<>(recipients));
 
         ContentValues mms = new ContentValues();
         mms.put(Telephony.Mms.CONTENT_TYPE, MULTIPART_RELATED);
@@ -220,11 +251,13 @@ public final class AndroidMmsSender implements MmsClient.Sender {
             // Uri AOSP PduPersister uses: content://mms/{id}/addr.
             Uri addrBase = Telephony.Mms.CONTENT_URI.buildUpon()
                     .appendPath(mid).appendPath("addr").build();
-            ContentValues addr = new ContentValues();
-            addr.put(Telephony.Mms.Addr.ADDRESS, recipient);
-            addr.put(Telephony.Mms.Addr.TYPE, ADDR_TYPE_TO);
-            addr.put(Telephony.Mms.Addr.CHARSET, MmsComposer.CHARSET_UTF8);
-            resolver.insert(addrBase, addr);
+            for (String recipient : recipients) {
+                ContentValues addr = new ContentValues();
+                addr.put(Telephony.Mms.Addr.ADDRESS, recipient);
+                addr.put(Telephony.Mms.Addr.TYPE, ADDR_TYPE_TO);
+                addr.put(Telephony.Mms.Addr.CHARSET, MmsComposer.CHARSET_UTF8);
+                resolver.insert(addrBase, addr);
+            }
 
             ContentValues from = new ContentValues();
             from.put(Telephony.Mms.Addr.ADDRESS, INSERT_ADDRESS_TOKEN);

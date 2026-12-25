@@ -18,6 +18,8 @@ interface IOpenRcsHost {
     String sendText(int subscriptionId, String conversationId, String to, String body);
     String sendMultimedia(int subscriptionId, String conversationId, String to, String text,
             in byte[] attachmentBytes, String mimeType, String fileName);
+    String sendMultimediaGroup(int subscriptionId, String conversationId, in String[] recipients,
+            String text, in byte[] attachmentBytes, String mimeType, String fileName);
     void registerListener(IOpenRcsListener listener);
     void unregisterListener(IOpenRcsListener listener);
     // History (provider-backed, read-only). Conversation Bundle keys:

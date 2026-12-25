@@ -117,6 +117,20 @@ class HostMessagingFlowClient(context: Context) {
         javaClient.sendMultimedia(subscriptionId, conversationId, to, text, attachmentBytes, mimeType, fileName)
     }
 
+    suspend fun sendMultimediaGroup(
+        subscriptionId: Int,
+        conversationId: String,
+        recipients: List<String>,
+        text: String,
+        attachmentBytes: ByteArray?,
+        mimeType: String?,
+        fileName: String?,
+    ): String = withContext(Dispatchers.IO) {
+        javaClient.sendMultimediaGroup(
+            subscriptionId, conversationId, recipients.toTypedArray(), text, attachmentBytes, mimeType, fileName
+        )
+    }
+
     suspend fun listConversations(): List<ConversationSummary> =
         withContext(Dispatchers.IO) { javaClient.listConversations().map { it.toConversationSummary() } }
 

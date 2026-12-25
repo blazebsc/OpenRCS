@@ -19,7 +19,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * SmsManager/provider one). Inbound MMS arrives through the platform
  * provider, so listeners here receive send-status events only.
  *
- * v1 limits: one recipient, one attachment (nullable), no subject
+ * Limits: multiple recipients (group MMS) supported via the
+ * list overload; one attachment (nullable), no subject
  * (the Message model has no subject field).
  */
 public final class MmsClient {
@@ -51,9 +52,31 @@ public final class MmsClient {
     public CompletableFuture<MessagingResult<Message>> sendMultimedia(
             int subscriptionId, String conversationId, String to, String text,
             Attachment attachment) {
+        return sendMultimedia(subscriptionId, conversationId,
+                java.util.Collections.singletonList(to), text, attachment);
+    }
+
+    /**
+     * Sends a group MMS to multiple recipients. The first recipient
+     * also occupies Message.sender() (single-recipient compat);
+     * the full ordered, de-duplicated list is in recipients().
+     */
+    public CompletableFuture<MessagingResult<Message>> sendMultimedia(
+            int subscriptionId, String conversationId, java.util.List<String> recipients,
+            String text, Attachment attachment) {
+        if (recipients == null || recipients.isEmpty()) {
+            throw new IllegalArgumentException("recipients must not be empty");
+        }
+        java.util.List<Participant> participants = new java.util.ArrayList<>();
+        for (String address : recipients) {
+            Participant participant = new Participant(address, null);
+            if (!participants.contains(participant)) {
+                participants.add(participant);
+            }
+        }
         Message message = new Message(UUID.randomUUID().toString(), conversationId,
-                new Participant(to, null), text, System.currentTimeMillis(),
-                Transport.MMS, MessageStatus.QUEUED, attachment);
+                participants.get(0), text, System.currentTimeMillis(),
+                Transport.MMS, MessageStatus.QUEUED, attachment, participants);
         return send(subscriptionId, message);
     }
 
