@@ -10,9 +10,10 @@
 - Exposure: send SMS/MMS, receive inbound-SMS and send-status
   events, read backend capability summary. No provider rows,
   no history queries, no raw database access in v1.
+- Denial path device-tested 2026-12-25 (alt-signed client
+  rejected at bind; client reports `onFailed`, no crash).
 - NOT done yet: per-app user-consent allowlist, scoped
-  permissions, differently-signed denial test on device.
-  Tracked in `research/binder-host.md`.
+  permissions. Tracked in `research/binder-host.md`.
 
 ## In-process SDK (`sdk:api` + transports)
 - Same-process trust only: linking the module is the trust

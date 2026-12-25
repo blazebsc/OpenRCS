@@ -57,6 +57,7 @@ public class SampleActivity extends Activity {
         client.connect(new HostMessagingClient.ConnectCallback() {
             @Override
             public void onConnected(HostMessagingClient c) {
+                android.util.Log.i("OpenRCS-Binder", "connected");
                 try {
                     append("api=" + c.getApiVersion()
                             + " transports=" + Arrays.toString(c.getTransports())
@@ -69,6 +70,7 @@ public class SampleActivity extends Activity {
 
             @Override
             public void onFailed(String reason) {
+                android.util.Log.i("OpenRCS-Binder", "connect failed: " + reason);
                 append("connect failed: " + reason);
             }
         });

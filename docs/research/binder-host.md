@@ -38,8 +38,13 @@ Modules:
 ## Security status (v1, honest)
 - Gate: signature permission — only same-certificate callers
   (debug builds share the debug key; ROM priv-apps would be
-  platform-signed). Denial path (different-signer caller) is
-  code-present but not device-tested yet.
+  platform-signed). Denial path **device-tested 2026-12-25**:
+  sample re-signed with a throwaway key (scratch dir, deleted)
+  → ActivityManager `Permission Denial … requires
+  org.openrcs.messenger.BIND_HOST`; client now catches the
+  bind `SecurityException` and reports `onFailed("bind
+  denied: …")` instead of crashing (verified, 0 crashes);
+  debug-signed sample reconnects fine.
 - NOT yet: per-app user-consent allowlist, scoped permissions
   (send-only vs read), history/conversation queries (interface
   intentionally has none in v1 — no DB exposure).
@@ -49,8 +54,7 @@ Modules:
 ## Next hardening (in order)
 1. Consent allowlist (per-calling-package opt-in stored by host,
    checked alongside the permission).
-2. Device-test the denial path with a differently-signed client.
-3. Conversation/message query methods (provider-backed, scoped),
+2. Conversation/message query methods (provider-backed, scoped),
    then inbound MMS surfacing (provider observer → listener).
-4. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
+3. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
    (Fossify fork is that consumer; see fossify-adapter.md).

@@ -106,7 +106,17 @@ public final class HostMessagingClient {
         connectCallback = callback;
         Intent intent = new Intent(ACTION_BIND_HOST)
                 .setComponent(new ComponentName(HOST_PACKAGE, HOST_SERVICE_CLASS));
-        boolean ok = context.bindService(intent, connection, Context.BIND_AUTO_CREATE);
+        boolean ok;
+        try {
+            ok = context.bindService(intent, connection, Context.BIND_AUTO_CREATE);
+        } catch (SecurityException e) {
+            // Signature-permission denial (differently-signed caller).
+            connectCallback = null;
+            if (callback != null) {
+                callback.onFailed("bind denied: " + e.getMessage());
+            }
+            return;
+        }
         if (!ok && callback != null) {
             connectCallback = null;
             callback.onFailed("bindService returned false (host not installed?)");
