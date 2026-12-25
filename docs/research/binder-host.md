@@ -85,9 +85,10 @@ Modules:
   sample: all green. Service manifest permission removed;
   per-method enforcement is the gate.
 - Grant UI in host `MainActivity`: lists consented packages,
-  grant/revoke by name typing (same prefs). Render verified
-  via logcat 2026-12-25 (`consented=[org.openrcs.sample]`)
-  while locked; tap flow pending an unlocked pass.
+  grant/revoke by name typing (same prefs). Tap flow verified
+  2026-12-25 on unlocked device: Revoke → `consented=[]` +
+  list `(none)`; Grant → `consented=[org.openrcs.sample]`,
+  sample reconnects.
 - NOT yet: live event streams for history changes (clients
   poll or use provider observers).
 - No message bodies/numbers logged by the new code beyond the
