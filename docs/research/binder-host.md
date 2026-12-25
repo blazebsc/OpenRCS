@@ -60,23 +60,23 @@ Modules:
   `conversations=22 thread=624 messages=16` with the host
   NOT holding the SMS role (retained READ_SMS grant);
   bodies never logged. Failures degrade to empty lists.
-- Inbound MMS surfacing **implemented, live dispatch pending**:
+- Inbound MMS surfacing **device-proven 2026-12-25**:
   `HostService` registers a provider `ContentObserver`, seeds
-  `lastInboxMmsId` at create (device log: `lastInboxMms=8741`),
-  and on change dispatches new inbox rows (box=1 only, sender
-  from Addr type 137, text part bounded) via new
-  `onMultimediaReceived`. Synthetic root-shell inserts are
-  silently ignored by Samsung's provider (verified). Live
-  attempt 2026-12-25: sample bound (seed 8779), temporary
-  role switch, host MMS Spark→Skinny sent OK (`result=-1`,
-  2.2 s, WAP push received), but **no inbox row appeared
-  within ~5 min** on the same device — carrier-paced
-  delivery (or same-device loop suppression) not observed,
-  so dispatch could not trigger. Role restored after.
-  Also noted: temp root had reverted (shell uid 2000), so
-  the non-exported ThreadActivity needed a temporary
-  exported=true manifest flip for the debug launch
-  (reverted immediately after). Do not claim dispatch yet.
+  `lastInboxMmsId` at create, and on change dispatches new
+  inbox rows (box=1 only, sender from Addr type 137, text
+  part bounded) via `onMultimediaReceived`. Evidence: rows
+  8790/8791/8792 arrived while the sample was bound and were
+  dispatched host→binder→sample (`inbound mms id=mms:8790…`
+  in both processes' logcat). Two caveats found live:
+  (1) visibility expansion (host gaining SMS role) replays
+  unseen backlog — fixed with a 180 s recency guard (stale
+  rows 8776-era suppressed, cursor still advances);
+  (2) our own same-device test MMS (Spark→Skinny, send OK
+  `result=-1` three times) never produced an inbox row
+  within ~10 min — carrier same-device loop delivery not
+  observed, so fresh-arrival proof came from the user's own
+  Messages MMS arrivals instead. Synthetic root-shell
+  inserts are silently ignored by Samsung's provider.
 - Scoped permissions **device-tested 2026-12-25**:
   `BIND_HOST_SEND` (sends + listener) vs `BIND_HOST_READ`
   (history + metadata), legacy `BIND_HOST` grants both.
@@ -95,7 +95,5 @@ Modules:
   pre-existing transport logs (address length only).
 
 ## Next hardening (in order)
-1. Prove inbound-MMS dispatch on an unlocked device (send a
-   real MMS to the bound client).
-2. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
+1. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
    (Fossify fork is that consumer; see fossify-adapter.md).

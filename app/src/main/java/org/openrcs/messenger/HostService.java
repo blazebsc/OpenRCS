@@ -420,9 +420,18 @@ public class HostService extends Service {
             if (cursor == null) {
                 return;
             }
+            long nowSec = System.currentTimeMillis() / 1000L;
             while (cursor.moveToNext()) {
                 long id = cursor.getLong(0);
                 lastInboxMmsId = id;
+                // Recency guard: when provider visibility expands (e.g.
+                // host gains the SMS role), older unseen rows would
+                // otherwise replay as "new". Only dispatch fresh rows;
+                // cursor still advances past stale ones (verified
+                // backlog replay 2026-12-25: rows 8776/8778/8779).
+                if (cursor.getLong(1) < nowSec - 180) {
+                    continue;
+                }
                 String sender = mmsFromAddress(id);
                 String body = mmsTextBody(id);
                 Log.i(TAG, "inbound mms id=mms:" + id + " hasSender=" + (sender != null));
