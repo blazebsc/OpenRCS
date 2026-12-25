@@ -64,7 +64,12 @@ sample rewired as proof. See `research/binder-host.md`,
 `SECURITY.md`. Remaining hardening: per-app consent allowlist,
 denial-path device test, history queries, Kotlin/Flow wrapper.
 
-## Then: bounded RCS provisioning spike
+## RCS bounded spike: DECIDED 2026-12-25 — no-go/blocked, triggers set
+See `research/rcs-spike-decision.md`. NZ direct-carrier route
+dead (no ACS in Android config or Apple bundle for 53005);
+Google route blocked at rcs-rs Sync throttling + ICC-AKA gates;
+GrapheneOS code not landed (checked Dec 25). Revisit on triggers
+listed there. Below: original spike plan (historical).
 Decide the transport route with evidence, timeboxed:
 - Google ACS route needs DroidGuard attestation (rcs-rs lab is
   currently throttled at number verification; their ordinary-client
