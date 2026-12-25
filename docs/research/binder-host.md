@@ -89,6 +89,12 @@ Modules:
   2026-12-25 on unlocked device: Revoke → `consented=[]` +
   list `(none)`; Grant → `consented=[org.openrcs.sample]`,
   sample reconnects.
+- Inbound SMS dispatch **device-proven 2026-12-25**: host
+  (temporary default) sent Spark→Skinny SMS (`result=-1`);
+  delivery persisted by `SmsDeliverReceiver` and the bound
+  sample received `onTextReceived` over Binder (UI:
+  `inbound sms from=+6427XXXXXXX body=OpenRCS SMS test`).
+  Same-device SMS loop works, unlike MMS loop above.
 - NOT yet: live event streams for history changes (clients
   poll or use provider observers).
 - No message bodies/numbers logged by the new code beyond the
