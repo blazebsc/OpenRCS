@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Same-signature gate for the host Binder service (debug builds share the debug key). -->
+    <uses-permission android:name="org.openrcs.messenger.BIND_HOST" />
+
     <application
         android:label="OpenRCS Sample"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

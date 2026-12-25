@@ -1,0 +1,56 @@
+# Binder host v1 (2026-12-25)
+
+Question: can a separate app (sample) drive the host's SMS/MMS
+transport over Binder, with correlated status callbacks, without
+the default-SMS role being switched for the test?
+
+## Verdict: GO — IPC proven on device; transport failure reported honestly
+
+Modules:
+- `:sdk:binder` (android-library): `IOpenRcsHost` /
+  `IOpenRcsListener` AIDL (primitives + String + byte[] only;
+  no model types on the wire), `HostMessagingClient` (Java
+  client: bind, register listener, sendText/sendMultimedia,
+  transports/backend detail).
+- Host app: `HostService` (permission
+  `org.openrcs.messenger.BIND_HOST`, `signature`; manifest gate +
+  per-call `enforceCallingPermission` via a same-uid bypass for
+  own-process callers). Delegates to the existing in-process
+  `SmsClient`/`MmsClient` (`send(subId, callerBuiltMessage)`
+  added so the host can return the message id synchronously);
+  inbound SMS rebroadcast via a registered `SmsListener`
+  forwarder; send status dispatched by the clients themselves.
+- Sample app rewired to the Binder client; debug builds accept
+  `--es debug_to/--es debug_body/--ei debug_sub` to send once.
+
+## Device evidence (SM-S911B, host NOT default SMS)
+- sample connect: `api=1 transports=[]`, detail "Default SMS
+  role not held." — honest gating, chrome-free.
+- debug send to the user's Spark SIM (sub 1 selected): host
+  returned id `f416d85f-…`; logcat shows `AndroidSmsSender`
+  dispatch (sub=1, well-formed), sent PendingIntent result=0,
+  binder status callback `FAILED/TRANSPORT_FAILURE
+  detail="sent result=0"` with the same id. This matches the
+  known baseline (Skinny→Spark SMS also fails from Google
+  Messages; carrier-side, see compatibility.md). IPC is proven;
+  delivery is not claimed.
+
+## Security status (v1, honest)
+- Gate: signature permission — only same-certificate callers
+  (debug builds share the debug key; ROM priv-apps would be
+  platform-signed). Denial path (different-signer caller) is
+  code-present but not device-tested yet.
+- NOT yet: per-app user-consent allowlist, scoped permissions
+  (send-only vs read), history/conversation queries (interface
+  intentionally has none in v1 — no DB exposure).
+- No message bodies/numbers logged by the new code beyond the
+  pre-existing transport logs (address length only).
+
+## Next hardening (in order)
+1. Consent allowlist (per-calling-package opt-in stored by host,
+   checked alongside the permission).
+2. Device-test the denial path with a differently-signed client.
+3. Conversation/message query methods (provider-backed, scoped),
+   then inbound MMS surfacing (provider observer → listener).
+4. Kotlin/Flow client wrapper if/when a Kotlin consumer needs it
+   (Fossify fork is that consumer; see fossify-adapter.md).

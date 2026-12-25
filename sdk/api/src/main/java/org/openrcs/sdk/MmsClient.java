@@ -54,6 +54,15 @@ public final class MmsClient {
         Message message = new Message(UUID.randomUUID().toString(), conversationId,
                 new Participant(to, null), text, System.currentTimeMillis(),
                 Transport.MMS, MessageStatus.QUEUED, attachment);
+        return send(subscriptionId, message);
+    }
+
+    /**
+     * Sends a caller-built message (id already assigned). Used by the
+     * Binder host, which must return the id to its client synchronously;
+     * status events still dispatch through this client's listeners.
+     */
+    public CompletableFuture<MessagingResult<Message>> send(int subscriptionId, Message message) {
         return sender.sendMultimedia(subscriptionId, message).whenComplete((result, error) -> {
             if (result instanceof MessagingResult.Success) {
                 Message sent = ((MessagingResult.Success<Message>) result).value();

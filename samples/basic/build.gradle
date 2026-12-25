@@ -27,5 +27,6 @@ android {
 
 dependencies {
     implementation project(':sdk:api')
+    implementation project(':sdk:binder')
     implementation 'androidx.appcompat:appcompat:1.7.0'
 }

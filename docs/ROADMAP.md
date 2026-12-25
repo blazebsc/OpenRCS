@@ -58,14 +58,11 @@ which RCS via `SipDelegateManager` will require regardless.
 The Binder contract is shared by both shapes (direct in-process
 calls behind the same interfaces when embedded).
 
-## Next: Binder/AIDL host service (spec §2B/§4)
-The SDK is currently an in-process library; the spec's ecosystem
-model needs the Host to expose a permissioned Binder API
-(signature permission + per-app consent, scoped access, no raw DB)
-with a Kotlin Flow client in an SDK module. This is buildable and
-device-testable today, and is what lets QUIK/Fossify-class apps
-integrate without forking our UI. Reference app switches to the
-Binder client as proof.
+## Binder host v1: DONE (2026-12-25, IPC device-proven)
+`:sdk:binder` AIDL + Java client, permissioned `HostService`,
+sample rewired as proof. See `research/binder-host.md`,
+`SECURITY.md`. Remaining hardening: per-app consent allowlist,
+denial-path device test, history queries, Kotlin/Flow wrapper.
 
 ## Then: bounded RCS provisioning spike
 Decide the transport route with evidence, timeboxed:

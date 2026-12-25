@@ -22,6 +22,13 @@
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
+    <!-- Binder host gate (v1): signature-level, same-signed callers only.
+         Service also re-checks per call. See docs/SECURITY.md. -->
+    <permission
+        android:name="org.openrcs.messenger.BIND_HOST"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="org.openrcs.messenger.BIND_HOST" />
+
     <application
         android:name=".OpenRcsApp"
         android:label="@string/app_name"
@@ -99,6 +106,16 @@
                 <action android:name="org.openrcs.transport.sms.MMS_SENT" />
             </intent-filter>
         </receiver>
+
+        <!-- Binder host service (v1): SMS/MMS + status events for same-signed apps. -->
+        <service
+            android:name=".HostService"
+            android:permission="org.openrcs.messenger.BIND_HOST"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.openrcs.BIND_HOST" />
+            </intent-filter>
+        </service>
 
         <!-- RESPOND_VIA_MESSAGE (missed-call quick reply); required for
              default-SMS eligibility. -->

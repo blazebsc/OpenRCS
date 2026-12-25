@@ -49,6 +49,15 @@ public final class SmsClient {
         Message message = new Message(UUID.randomUUID().toString(), conversationId,
                 new Participant(to, null), body, System.currentTimeMillis(),
                 Transport.SMS, MessageStatus.QUEUED, null);
+        return send(subscriptionId, message);
+    }
+
+    /**
+     * Sends a caller-built message (id already assigned). Used by the
+     * Binder host, which must return the id to its client synchronously;
+     * status events still dispatch through this client's listeners.
+     */
+    public CompletableFuture<MessagingResult<Message>> send(int subscriptionId, Message message) {
         return sender.sendText(subscriptionId, message).whenComplete((result, error) -> {
             if (result instanceof MessagingResult.Success) {
                 Message sent = ((MessagingResult.Success<Message>) result).value();

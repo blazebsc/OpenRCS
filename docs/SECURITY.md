@@ -1,0 +1,25 @@
+# Security model (v1, evolving)
+
+## Binder host (`sdk:binder` + `HostService`)
+- Gate: custom signature-level permission
+  `org.openrcs.messenger.BIND_HOST`, enforced by the manifest
+  and re-checked per call (`enforceCallingPermission`;
+  same-uid callers bypass — they are the host itself).
+  Practical effect: only same-signing-certificate apps can
+  bind/call (debug builds, or platform-signed ROM components).
+- Exposure: send SMS/MMS, receive inbound-SMS and send-status
+  events, read backend capability summary. No provider rows,
+  no history queries, no raw database access in v1.
+- NOT done yet: per-app user-consent allowlist, scoped
+  permissions, differently-signed denial test on device.
+  Tracked in `research/binder-host.md`.
+
+## In-process SDK (`sdk:api` + transports)
+- Same-process trust only: linking the module is the trust
+  decision. Host apps must still hold the default-SMS role for
+  provider writes; transports never log bodies/tokens.
+
+## General rules
+- No secrets in repo; test artefacts (APKs pulled from device)
+  live outside the repo under `lab/`.
+- GPL-3.0-only; third-party licences in `docs/licences.md`.
