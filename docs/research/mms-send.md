@@ -84,9 +84,8 @@ hand-rolled carrier HTTP?
   encoder; only build if route A fails on device.
 - Samsung thread-id quirks (see Oct SMS fix in `ConversationStore`):
   reuse the canonical-thread path already proven for SMS.
-- Group MMS: multiple Addr rows; gated by
-  `KEY_MMS_GROUP_MMS_ENABLED_BOOL` — v1 can send to one recipient and
-  report group sending unsupported honestly.
+- Group MMS: implemented 2026-12-25 (see resolution below);
+  carrier group-MMS enablement still applies per subscription.
 
 ## On-device attempt 2026-12-24 (paused by maintainer)
 With the SMS role temporarily switched to OpenRCS, a debug-hook send
@@ -133,6 +132,21 @@ received; download is async/carrier-paced) — sent-box confirmation
 is the verified milestone. Baseline established the same day:
 Google Messages MMS Spark→Skinny works, Google Messages SMS
 Skinny→Spark fails (carrier-side, unrelated to this code path).
+
+### Group MMS implemented + device-verified send (2026-12-25)
+Multi-recipient support across the stack: `Message.recipients`
+(additive model field), `MmsClient.sendMultimedia(..., List<String>
+recipients, ...)` (deduped, sender = first recipient),
+`AndroidMmsSender` writes one Addr(151) row per recipient and
+creates the thread via `getOrCreateThreadId(Set)` for groups,
+Binder `sendMultimediaGroup` (append-only AIDL) with Java/Flow
+clients. JVM tests: recipient extraction 3/3, client group 3/3.
+Device (wireless ADB, root): Spark sub7 → [Skinny, Spark-self]
+with test image returned `result=-1` in ~1.8 s; sent row 8796
+landed in new group thread 646 with Addr rows 2×151 + 1×137
+(provider-verified). Same-device loop delivery not observed
+within minutes (consistent with all prior same-device MMS
+attempts); send-side is proven, loop delivery is not claimed.
 
 ## Explicitly not doing
 
