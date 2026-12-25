@@ -9,7 +9,14 @@ without Google Messages or Play Services as a hard dependency.
 - SMS send/receive via host + SDK (Oct, re-verified builds since).
 - MMS send verified 2026-12-24 (provider rows + public
   `SmsManager.sendMultimediaMessage`; see `research/mms-send.md`).
-- MMS receive/display via platform provider.
+- MMS receive/display via platform provider; inbound-MMS Binder
+  dispatch device-proven 2026-12-25 (fresh rows dispatched to
+  bound client; 180 s recency guard).
+- Binder host complete-enough v1: scoped permissions, consent
+  allowlist + grant UI, history queries — all device-tested.
+- Kotlin/Flow client wrapper compile-verified (device exercise
+  pending a Kotlin consumer).
+- AAR packaging: `transport:sms` + `sdk:binder` android-libraries.
 - GPL-3.0-only licence, research docs (feasibility, REA, compat).
 
 ## Deployment requirement (clarified by maintainer, 2026-12-24)
@@ -61,8 +68,10 @@ calls behind the same interfaces when embedded).
 ## Binder host v1: DONE (2026-12-25, IPC device-proven)
 `:sdk:binder` AIDL + Java client, permissioned `HostService`,
 sample rewired as proof. See `research/binder-host.md`,
-`SECURITY.md`. Remaining hardening: per-app consent allowlist,
-denial-path device test, history queries, Kotlin/Flow wrapper.
+`SECURITY.md`, `SDK_DESIGN.md`. All hardening items from the
+original v1 list are done (consent, denial tests, scopes,
+history queries, grant UI); Kotlin/Flow wrapper exists but is
+compile-verified only until a Kotlin consumer exercises it.
 
 ## RCS bounded spike: DECIDED 2026-12-25 — no-go/blocked, triggers set
 See `research/rcs-spike-decision.md`. NZ direct-carrier route
@@ -82,16 +91,20 @@ Decide the transport route with evidence, timeboxed:
   not landed in public code as of the Dec 17 HEAD; when it does,
   evaluate reuse before writing protocol code.
 
-## Later
-- ROM integration package (priv-app permissions, carrier-config
-  notes) once the transport route is chosen — `SipDelegateManager`
-  path (feasibility B) needs a system-image build.
-- Fork decision for the shipped reference UI (GrapheneOS Messaging
-  driver seam vs QUIK seam vs current demo app), informed by the
-  Binder client existing: a fork then integrates via SDK instead
-  of carrying our transport code.
+## Later / blocked on triggers
+- ROM integration doc DONE (`ANDROID_INTEGRATION.md`); actual
+  priv-app image + `SipDelegateManager` path (feasibility B)
+  needs a system-image build / OEM partnership — not mailable
+  from a stock APK.
+- Fork decision DONE (Fossify, RCS-only additions later).
+  Product fork work starts when the RCS transport exists.
 - E2EE/MLS: research only until transport works (RCC.16 federation
   needs GSMA vendor ID + trusted roots; see feasibility.md).
+- RCS revisit triggers (see rcs-spike-decision.md): GrapheneOS
+  commits RCS code / rcs-rs passes Sync / Spark publishes ACS /
+  ROM partner path opens. Re-check GrapheneOS weekly-ish.
+- Publication: repo has no git remote yet — maintainer to create
+  + push when ready (GPL-3.0 text and headers already in place).
 
 ## Explicitly not goals
 - Building/maintaining forks of Fossify/QUIK/GrapheneOS for their
