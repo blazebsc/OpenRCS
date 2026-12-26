@@ -100,7 +100,7 @@ public class HostService extends Service {
         @Override
         public int getApiVersion() {
             checkCaller(PERMISSION_READ);
-            return 2;
+            return 3;
         }
 
         @Override
@@ -173,6 +173,29 @@ public class HostService extends Service {
                     attachment, participants);
             app().mmsClient().send(subscriptionId, message);
             return id;
+        }
+
+        @Override
+        public java.util.List<String> sendTextGroup(int subscriptionId, String conversationId,
+                String[] recipients, String body) {
+            checkCaller(PERMISSION_SEND);
+            if (recipients == null || recipients.length == 0) {
+                throw new IllegalArgumentException("recipients must not be empty");
+            }
+            java.util.List<String> ids = new java.util.ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (String to : recipients) {
+                if (to == null || !seen.add(to)) {
+                    continue;
+                }
+                String id = UUID.randomUUID().toString();
+                Message message = new Message(id, conversationId == null ? "" : conversationId,
+                        new Participant(to, null), body == null ? "" : body,
+                        System.currentTimeMillis(), Transport.SMS, MessageStatus.QUEUED, null);
+                app().smsClient().send(subscriptionId, message);
+                ids.add(id);
+            }
+            return ids;
         }
 
         @Override

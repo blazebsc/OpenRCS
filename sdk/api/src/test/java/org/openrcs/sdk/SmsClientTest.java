@@ -97,6 +97,48 @@ public class SmsClientTest {
     }
 
     @Test
+    public void groupFanOutSendsPerRecipientWithDistinctIds() {
+        final List<Message> captured = new ArrayList<>();
+        SmsClient client = new SmsClient((sub, msg) -> {
+            captured.add(msg);
+            return CompletableFuture.completedFuture(
+                    MessagingResult.success(msg.withStatus(MessageStatus.SENT), Transport.SMS));
+        });
+        RecordingListener listener = new RecordingListener();
+        client.addListener(listener);
+        java.util.List<MessagingResult<Message>> results = client.sendTextGroup(7, "g1",
+                Arrays.asList("+6421000001", "+6421000002", "+6421000001"), "all hi").join();
+        assertEquals(2, captured.size());
+        assertEquals(2, results.size());
+        assertTrue(results.stream().allMatch(r -> r instanceof MessagingResult.Success));
+        String firstId = ((MessagingResult.Success<Message>) results.get(0)).value().id();
+        String secondId = ((MessagingResult.Success<Message>) results.get(1)).value().id();
+        org.junit.Assert.assertNotEquals(firstId, secondId);
+        assertEquals(Arrays.asList("+6421000001", "+6421000002"),
+                Arrays.asList(captured.get(0).sender().address(), captured.get(1).sender().address()));
+        assertEquals(Arrays.asList(firstId, secondId), listener.statusIds);
+    }
+
+    @Test
+    public void groupFanOutAggregatesPartialFailure() {
+        SmsClient client = new SmsClient((sub, msg) -> CompletableFuture.completedFuture(
+                "+6421000002".equals(msg.sender().address())
+                        ? MessagingResult.<Message>failure(MessagingError.TRANSPORT_FAILURE, "no route")
+                        : MessagingResult.success(msg.withStatus(MessageStatus.SENT), Transport.SMS)));
+        java.util.List<MessagingResult<Message>> results = client.sendTextGroup(7, "g1",
+                Arrays.asList("+6421000001", "+6421000002"), "hi").join();
+        assertEquals(2, results.size());
+        assertTrue(results.get(0) instanceof MessagingResult.Success);
+        assertTrue(results.get(1) instanceof MessagingResult.Failure);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void groupFanOutRejectsEmptyRecipients() {
+        SmsClient client = new SmsClient((sub, msg) -> null);
+        client.sendTextGroup(7, "g1", java.util.Collections.<String>emptyList(), "hi");
+    }
+
+    @Test
     public void inboundDispatchReachesAllListeners() {
         SmsClient client = new SmsClient((sub, msg) -> null);
         RecordingListener a = new RecordingListener();

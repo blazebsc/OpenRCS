@@ -186,26 +186,31 @@ public class ThreadActivity extends AppCompatActivity {
         if (debuggable && getIntent().hasExtra("debug_sub_id")) {
             subId = getIntent().getIntExtra("debug_sub_id", subId);
         }
+        // Debug builds only: --es debug_recipients "num1,num2" = group send
+        // (group MMS with attachment, group SMS fan-out without).
+        java.util.List<String> group = null;
+        if (hasGroupExtra) {
+            group = new java.util.ArrayList<>();
+            for (String part : getIntent().getStringExtra("debug_recipients").split(",")) {
+                String trimmed = part.trim();
+                if (!trimmed.isEmpty()) {
+                    group.add(trimmed);
+                }
+            }
+            if (group.isEmpty()) {
+                group = null;
+            }
+        }
         if (pendingAttachment != null) {
-            // Debug builds only: --es debug_recipients "num1,num2" sends group MMS.
-            if (debuggable && getIntent().hasExtra("debug_recipients")) {
-                java.util.List<String> group = new java.util.ArrayList<>();
-                for (String part : getIntent().getStringExtra("debug_recipients").split(",")) {
-                    String trimmed = part.trim();
-                    if (!trimmed.isEmpty()) {
-                        group.add(trimmed);
-                    }
-                }
-                if (!group.isEmpty()) {
-                    mmsClient.sendMultimedia(subId, String.valueOf(threadId), group, body, pendingAttachment);
-                } else {
-                    mmsClient.sendMultimedia(subId, String.valueOf(threadId), to, body, pendingAttachment);
-                }
+            if (group != null) {
+                mmsClient.sendMultimedia(subId, String.valueOf(threadId), group, body, pendingAttachment);
             } else {
                 mmsClient.sendMultimedia(subId, String.valueOf(threadId), to, body, pendingAttachment);
             }
             pendingAttachment = null;
             updateAttachLabel();
+        } else if (group != null) {
+            smsClient.sendTextGroup(subId, String.valueOf(threadId), group, body);
         } else {
             smsClient.sendText(subId, String.valueOf(threadId), to, body);
         }

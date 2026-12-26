@@ -54,6 +54,46 @@ public final class SmsClient {
         listeners.remove(listener);
     }
 
+    /**
+     * Group SMS fan-out: SMS has no group primitive (provider
+     * threads are 1:1), so this sends one SMS per recipient, each
+     * with its own message id and status events. The returned
+     * future completes with one result per recipient (failures
+     * included as Failure entries, never exceptional). Group
+     * conversations with shared threading belong on MMS/RCS.
+     */
+    public CompletableFuture<java.util.List<MessagingResult<Message>>> sendTextGroup(
+            int subscriptionId, String conversationId, java.util.List<String> recipients,
+            String body) {
+        if (recipients == null || recipients.isEmpty()) {
+            throw new IllegalArgumentException("recipients must not be empty");
+        }
+        java.util.List<CompletableFuture<MessagingResult<Message>>> futures = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String to : recipients) {
+            if (to == null || !seen.add(to)) {
+                continue;
+            }
+            futures.add(sendText(subscriptionId, conversationId, to, body)
+                    .handle((result, error) -> error != null
+                            ? MessagingResult.<Message>failure(MessagingError.UNKNOWN,
+                                    String.valueOf(error))
+                            : result));
+        }
+        if (futures.isEmpty()) {
+            throw new IllegalArgumentException("recipients must not be empty");
+        }
+        return CompletableFuture
+                .allOf(futures.toArray(new CompletableFuture[0]))
+                .thenApply(ignored -> {
+                    java.util.List<MessagingResult<Message>> results = new java.util.ArrayList<>();
+                    for (CompletableFuture<MessagingResult<Message>> future : futures) {
+                        results.add(future.join());
+                    }
+                    return results;
+                });
+    }
+
     /** Sends one SMS; the message id is assigned here so status events join up. */
     public CompletableFuture<MessagingResult<Message>> sendText(
             int subscriptionId, String conversationId, String to, String body) {

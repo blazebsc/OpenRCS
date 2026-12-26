@@ -35,4 +35,7 @@ interface IOpenRcsHost {
     // Appended in API v2 (group MMS).
     String sendMultimediaGroup(int subscriptionId, String conversationId, in String[] recipients,
             String text, in byte[] attachmentBytes, String mimeType, String fileName);
+    // Appended in API v3 (group SMS fan-out; returns per-recipient ids).
+    List<String> sendTextGroup(int subscriptionId, String conversationId, in String[] recipients,
+            String body);
 }

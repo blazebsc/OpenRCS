@@ -131,6 +131,16 @@ class HostMessagingFlowClient(context: Context) {
         )
     }
 
+    /** Group SMS fan-out; returns per-recipient message ids. */
+    suspend fun sendTextGroup(
+        subscriptionId: Int,
+        conversationId: String,
+        recipients: List<String>,
+        body: String,
+    ): List<String> = withContext(Dispatchers.IO) {
+        javaClient.sendTextGroup(subscriptionId, conversationId, recipients.toTypedArray(), body)
+    }
+
     suspend fun listConversations(): List<ConversationSummary> =
         withContext(Dispatchers.IO) { javaClient.listConversations().map { it.toConversationSummary() } }
 

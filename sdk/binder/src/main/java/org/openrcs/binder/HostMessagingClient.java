@@ -28,7 +28,7 @@ public final class HostMessagingClient {
     public static final String HOST_PACKAGE = "org.openrcs.messenger";
     public static final String HOST_SERVICE_CLASS = "org.openrcs.messenger.HostService";
     public static final String ACTION_BIND_HOST = "org.openrcs.BIND_HOST";
-    public static final int API_VERSION = 2;
+    public static final int API_VERSION = 3;
 
     public interface Listener {
         void onTextReceived(ReceivedText text);
@@ -196,6 +196,12 @@ public final class HostMessagingClient {
 
     public java.util.List<android.os.Bundle> listMessages(String threadId) throws RemoteException {
         return requireHost().listMessages(threadId);
+    }
+
+    /** Group SMS fan-out. Returns per-recipient message ids; outcomes via listener. */
+    public java.util.List<String> sendTextGroup(int subscriptionId, String conversationId,
+            String[] recipients, String body) throws RemoteException {
+        return requireHost().sendTextGroup(subscriptionId, conversationId, recipients, body);
     }
 
     /** Group MMS. Returns the message id; outcome via listener. */
