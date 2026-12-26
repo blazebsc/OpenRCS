@@ -103,8 +103,12 @@ Decide the transport route with evidence, timeboxed:
 - RCS revisit triggers (see rcs-spike-decision.md): GrapheneOS
   commits RCS code / rcs-rs passes Sync / Spark publishes ACS /
   ROM partner path opens. Re-check GrapheneOS weekly-ish.
-- Publication: repo has no git remote yet — maintainer to create
-  + push when ready (GPL-3.0 text and headers already in place).
+- Publication: DONE 2026-12-26 — public at
+  https://github.com/blazebsc/OpenRCS (history scrubbed for
+  personal numbers pre-push; GPL-3.0 text + headers in place).
+- Root lab (optional): privileged SipDelegate probe via
+  bind-mounted priv-app on the S23 — plan + go/no-go in
+  `research/rcs-root-lab.md`. Not a shipping path.
 
 ## Explicitly not goals
 - Building/maintaining forks of Fossify/QUIK/GrapheneOS for their
