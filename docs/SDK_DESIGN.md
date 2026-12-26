@@ -21,7 +21,9 @@ Wire types are primitives/String/byte[]/Bundle only.
 | `getTransports(): String[]` | READ | `["SMS","MMS"]` only when host holds SMS role; else `[]` |
 | `getBackendDetail(): String` | READ | Human-readable honest status (incl. RCS reason) |
 | `sendText(subId, conversationId, to, body): String` | SEND | Returns message id immediately; outcome via listener |
+| `sendTextGroup(subId, conversationId, recipients[], body): List<String>` | SEND | API v3. SMS fan-out: one send per recipient, distinct ids, per-recipient status events (device-proven 2026-12-26). Shared-thread group conversations belong on MMS group (below) |
 | `sendMultimedia(subId, conversationId, to, text, bytes, mime, fileName): String` | SEND | bytes may be null (text-only MMS) |
+| `sendMultimediaGroup(subId, conversationId, recipients[], ...): String` | SEND | API v2. One group-thread MMS (Addr row per recipient) |
 | `registerListener` / `unregisterListener` | SEND | Inbound SMS/MMS + send-status events |
 | `listConversations(): List<Bundle>` | READ | Keys: id, address, snippet, date_ms |
 | `listMessages(threadId): List<Bundle>` | READ | Keys: id (`sms:`/`mms:` prefix), thread_id, date_ms, body, address, box, transport, sub_id |

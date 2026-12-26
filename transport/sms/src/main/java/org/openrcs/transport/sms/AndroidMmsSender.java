@@ -144,7 +144,10 @@ public final class AndroidMmsSender implements MmsClient.Sender {
         int flags = Build.VERSION.SDK_INT >= 31
                 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                 : PendingIntent.FLAG_UPDATE_CURRENT;
-        PendingIntent sentPI = PendingIntent.getBroadcast(context, 0, sentIntent, flags);
+        // Per-message requestCode (see AndroidSmsSender): PI identity
+        // ignores extras, concurrent sends would otherwise collide.
+        PendingIntent sentPI = PendingIntent.getBroadcast(context,
+                message.id().hashCode(), sentIntent, flags);
         try {
             android.util.Log.d("OpenRCS-MMS", "sub=" + subscriptionId
                     + " parts=" + composition.parts().size()

@@ -99,8 +99,15 @@ public final class AndroidSmsSender implements SmsClient.Sender {
                 Intent deliveredIntent = new Intent(ACTION_DELIVERED)
                         .setPackage(context.getPackageName())
                         .putExtra(EXTRA_MESSAGE_ID, message.id());
-                sent.add(PendingIntent.getBroadcast(context, i, sentIntent, flags));
-                delivered.add(PendingIntent.getBroadcast(context, i, deliveredIntent, flags));
+                // Per-message requestCode: PI identity ignores extras, so
+                // concurrent sends (group fan-out) would otherwise share
+                // one PI and results would carry the first id (found on
+                // device 2026-12-26). Data Uris were tried first but break
+                // implicit-broadcast matching to receivers without <data>
+                // filters (sentPIs silently dropped) — requestCode is safe.
+                int requestCode = message.id().hashCode() * 31 + i;
+                sent.add(PendingIntent.getBroadcast(context, requestCode, sentIntent, flags));
+                delivered.add(PendingIntent.getBroadcast(context, requestCode, deliveredIntent, flags));
             }
             String address = message.sender().address();
             boolean wellFormed = android.telephony.PhoneNumberUtils.isWellFormedSmsAddress(address);
