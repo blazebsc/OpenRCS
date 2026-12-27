@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lab rig: allow the staged priv-app through Samsung/AOSP
+     SystemConfig.mAllowedSystemPreloadApps (see rcs-root-lab.md). -->
+<config>
+  <allowed-system-preload package="org.openrcs.messenger"/>
+</config>

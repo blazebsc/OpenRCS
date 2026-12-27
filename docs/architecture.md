@@ -95,25 +95,31 @@ Every result names its `Transport`; unsupported features return
    Provisioning/send attempts still open (need authorised account + approval).
 6. [x] B1: `sdk/android` API (`sdk/api`) + `transport/sms` + Messenger `app`
    (default-SMS role incl. pre-29 fallback, conversation list from telephony
-   DB, SMS send/receive). MMS send PDU composer still open (see below).
+   DB, SMS send/receive). MMS send device-verified 2026-12-24
+   (provider rows + public `SmsManager.sendMultimediaMessage`), group MMS
+   and group SMS 2026-12-26; Binder host + Flow client done
+   (`research/binder-host.md`, `SDK_DESIGN.md`).
 7. [x] C1: `transport/rcs-direct` — `DirectRcsClient` over
    `RegistrationStateMachine`, capability-gated sends, fake-driver tests.
    Live JNI + capability exchange over rust-rcs-core open (needs device).
 8. [x] D1: `samples/basic` on the SDK; SDK guide `docs/sdk.md`.
 9. [x] E1: QUIK adapter (`integrations/quik/`: `RcsGate`, decorator,
-   guide). Clone-build verification pending (running).
-10. [x] F1 (part): licence audit, ProGuard notes, build/install instructions,
-   carrier compat doc. Full `LICENSE` text + Maven publication still open.
-11. [ ] B2: MMS send (composer + sender implemented and unit-tested; device test pending) + contact-name lookup + notifications/
-   quick-reply + multi-SIM picker polish.
+   guide) re-verified at QUIK@ca9c7361 (2026-12-25, data + presentation
+   assemble green in a scratch clone).
+10. [x] F1: GPL-3.0-only `LICENSE`, licence audit, build/install docs,
+    carrier compat, SECURITY, SDK_DESIGN, ANDROID_INTEGRATION; public repo
+    https://github.com/blazebsc/OpenRCS (2026-12-26).
+11. [x] B2 (MMS part): MMS send/group MMS device-verified 2026-12-24/26;
+    contact-name lookup exists. Remaining polish: notifications /
+    quick-reply / multi-SIM picker.
 
 ## Known honest gaps (not hidden)
-- No live-carrier proof: no device in lab. Mocks exist only in unit tests.
-- MMS send implemented (provider rows + `SmsManager.sendMultimediaMessage`)
-  but not yet device-verified: Samsung MmsService provider-Uri acceptance
-  is the open question for the pending on-device test. Inbound MMS relies
-  on the platform MmsService + provider reads.
+- Live carrier RCS is not proven: NZ carrier has no RCS ACS, Google route
+  blocked upstream; verified SMS/MMS only. See `research/rcs-spike-decision.md`.
+- MMS inbound relies on the platform MmsService + provider reads; same-device
+  loop delivery was not observed (send path is verified).
 - `transport:rcs-direct` has no native SIP wiring yet; without AKA it
   reports FAILED, by design.
-- QUIK adapter compiles against QUIK@0254204 (verification build running);
-  no upstream push without approval.
+- QUIK adapter: compile-verified only; no upstream push without approval.
+- Root-lab priv-app staging (`research/rcs-root-lab.md`) is lab-only, not a
+  shipping mechanism.

@@ -11,13 +11,16 @@ listeners, transports behind them):
    front-ends that must not hold the SMS role. This doc covers
    the Binder surface; see `sdk.md` for the in-process guide.
 
-## Binder API v1 (`IOpenRcsHost`, apiVersion 1)
+## Binder API v3 (`IOpenRcsHost`, apiVersion 3)
+
+History: v1 (text/MMS/listeners/history) → v2 appended
+`sendMultimediaGroup` → v3 appended `sendTextGroup`.
 
 Wire types are primitives/String/byte[]/Bundle only.
 
 | Method | Scope | Notes |
 |---|---|---|
-| `getApiVersion(): Int` | READ | 1 |
+| `getApiVersion(): Int` | READ | 3 (host returns 2 or 3; clients should treat <3 as no group SMS) |
 | `getTransports(): String[]` | READ | `["SMS","MMS"]` only when host holds SMS role; else `[]` |
 | `getBackendDetail(): String` | READ | Human-readable honest status (incl. RCS reason) |
 | `sendText(subId, conversationId, to, body): String` | SEND | Returns message id immediately; outcome via listener |
@@ -57,8 +60,9 @@ client.connect(new HostMessagingClient.ConnectCallback() {
 Kotlin/Flow wrapper (`HostMessagingFlowClient`, coroutines):
 thin facade over the Java client — `suspend fun connect()`
 (throws `SecurityException` on denial), `val events: Flow<HostEvent>`
-(inbound + send-status), suspend `sendText`/`sendMultimedia`/
-`listConversations`/`listMessages`/`transports` returning typed
+(inbound + send-status), suspend `sendText`/`sendTextGroup`/
+`sendMultimedia`/`sendMultimediaGroup`/`listConversations`/
+`listMessages`/`transports` returning typed
 `ConversationSummary`/`MessageSummary` instead of Bundles.
 Device-exercised 2026-12-25 via the sample's
 `FlowSampleActivity`: connect + `listConversations` (23) +
@@ -81,10 +85,11 @@ proven (Java sample, device-verified).
 
 ## Compatibility policy
 
-`getApiVersion()` gates breaking changes (AIDL v2 appended
-`sendMultimediaGroup`). New AIDL methods MUST be appended at
-the end of the interface — transaction codes follow declaration
-order; inserting mid-interface shifts codes and breaks older
-clients (caught on device 2026-12-25, fixed by appending +
-version bump). Bundle keys additive only. In-process
-`sdk/api` follows semver per `sdk.md`.
+`getApiVersion()` gates feature additions: v2 appended
+`sendMultimediaGroup`, v3 appended `sendTextGroup`. New AIDL
+methods MUST be appended at the end of the interface —
+transaction codes follow declaration order; inserting
+mid-interface shifts codes and breaks older clients (caught on
+device 2026-12-25 for v2, fixed by appending + version bump).
+Bundle keys additive only. In-process `sdk/api` follows semver
+per `sdk.md`.

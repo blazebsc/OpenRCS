@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lab rig only: asked-for privileged permissions for the staged host app.
+     The two internal|role permissions are NOT granted by this file; grant
+     them with root `pm grant` after the rescan (see README.md). -->
+<permissions>
+  <privapp-permissions package="org.openrcs.messenger">
+    <permission name="android.permission.PERFORM_IMS_SINGLE_REGISTRATION"/>
+    <permission name="android.permission.ACCESS_RCS_USER_CAPABILITY_EXCHANGE"/>
+    <permission name="android.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS"/>
+    <permission name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+    <permission name="android.permission.MODIFY_PHONE_STATE"/>
+  </privapp-permissions>
+</permissions>

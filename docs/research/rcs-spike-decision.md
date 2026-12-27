@@ -45,11 +45,13 @@ and `ACCESS_RCS_USER_CAPABILITY_EXCHANGE` are internal|role —
 system package + SMS role. Requires ROM/OEM integration.
 
 ## GrapheneOS watch
-`origin/main` re-fetched 2026-12-25: still `d29e167e`
-(2026-12-17), zero RCS/IMS/SIP/MLS code (only prep: MMS parser
-hardening + outgoing-driver seam). Their Nov 2026 PoC
-(MLS E2EE vs Google/iOS, sandboxed-Play-dependent) has not
-landed publicly.
+`origin/main` re-fetched 2026-12-27: new commits `6a435806` (R8
+release build) and `39abd0cd` (Apache-2.0 LICENSE file) only —
+still zero RCS/IMS/SIP/MLS code. Their Nov 2026 PoC (MLS E2EE
+vs Google/iOS, sandboxed-Play-dependent) has not landed
+publicly. rcs-rs also unchanged since 2026-12-21 (`ee6b5be`).
+Prior check 2026-12-25: `d29e167e` (only MMS parser hardening +
+outgoing-driver seam).
 
 ## Decision
 Ship SMS/MMS (done, verified) + Binder host (done). Do NOT

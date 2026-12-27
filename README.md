@@ -4,14 +4,23 @@ Goal: an independent open-source app sends/receives real RCS without Google
 Messages installed, with every platform/carrier/Google dependency documented.
 Google Play services is an optional compatibility route, never a requirement.
 
-## Status (2026-12-25)
+Public repo: https://github.com/blazebsc/OpenRCS (GPL-3.0-only).
+
+## Status (2026-12-27)
 - SMS + MMS send **device-verified** on Galaxy S23 (Spark/Skinny);
-  Binder host `:sdk:binder` **device-proven** (connect, signature
-  denial, consent allowlist, history queries — see
+  group MMS + group SMS fan-out, delivery-receipt plumbing verified;
+  Binder host `:sdk:binder` (API v3) **device-proven** (connect,
+  signature denial, consent allowlist, history queries — see
   `docs/research/binder-host.md`). RCS transport: no-go/blocked
   on this carrier/device today (`docs/research/rcs-spike-decision.md`
   — NZ has no carrier ACS; Google route blocked upstream);
   SDK reports RCS honestly unavailable until a revisit trigger fires.
+- Root lab (lab-only): priv-app staging via bind mounts worked
+  (`tools/rcs-lab/`, `docs/research/rcs-root-lab.md`); Android's
+  permission gate cleared but Spark carrier config resolves RCS to
+  the absent `com.google.android.ims`, so `SipDelegateManager`
+  still reports "does not support RCS". Next lever + phone state
+  notes in the lab doc.
 - `docs/research/feasibility.md` — verdicts: A NO-GO (binary-verified), B NO-GO
   (CONDITIONAL for system images), C CONDITIONAL GO, D GO.
 - `docs/research/existing-projects.md` — rust stack audit, rcsjta, QUIK seam.
@@ -37,11 +46,11 @@ APKs: `app/build/outputs/apk/debug/app-debug.apk`,
 `samples/basic/build/outputs/apk/debug/basic-debug.apk`.
 
 ## Next tasks
-- Publication: create the project remote and push (repo currently
-  has no git remote) — maintainer action.
 - RCS: revisit only on the triggers in
   `docs/research/rcs-spike-decision.md` (GrapheneOS code landing,
   rcs-rs passing Sync, Spark publishing an ACS, ROM partner path).
   No live-RCS claim is made.
+- Root lab continuation (when phone available): documented
+  override probe in `docs/research/rcs-root-lab.md` + `tools/rcs-lab/`.
 - Kotlin/Flow client is device-exercised; Fossify fork product
   work (RCS-only additions) starts when an RCS transport exists.
