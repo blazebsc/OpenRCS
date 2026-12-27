@@ -10,6 +10,15 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- RCS root lab probe (lab manifest; ignored/granted per privilege). -->
+    <uses-permission android:name="android.permission.PERFORM_IMS_SINGLE_REGISTRATION" />
+    <uses-permission android:name="android.permission.ACCESS_RCS_USER_CAPABILITY_EXCHANGE" />
+    <uses-permission android:name="android.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.MODIFY_PHONE_STATE"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Probe visibility (Android 11+): without these, getPackageInfo throws
          and the probe reports installed packages as missing. -->
@@ -68,6 +77,10 @@
 
         <activity
             android:name=".ThreadActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SipLabActivity"
             android:exported="false" />
 
         <!-- Inbound SMS: default app must persist it (system does not). -->

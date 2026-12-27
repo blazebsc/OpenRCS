@@ -106,8 +106,10 @@ Decide the transport route with evidence, timeboxed:
 - Publication: DONE 2026-12-26 — public at
   https://github.com/blazebsc/OpenRCS (history scrubbed for
   personal numbers pre-push; GPL-3.0 text + headers in place).
-- Root lab (optional): privileged SipDelegate probe via
-  bind-mounted priv-app on the S23 — plan + go/no-go in
+- Root lab (optional, lab-only): stages 1–3 run 2026-12-27 on
+  the S23 (bind-mounted priv-app + grants worked; SipDelegate
+  still refused: carrier config resolves RCS to absent
+  `com.google.android.ims`). Next step + state in
   `research/rcs-root-lab.md`. Not a shipping path.
 
 ## Explicitly not goals
