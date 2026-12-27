@@ -1,9 +1,14 @@
-# OpenRCS SDK developer guide (v0.1.0)
+# OpenRCS SDK developer guide (v0.2.0)
 
-Java 8 API, no Kotlin dependency. Semantic versioning applies from 0.1.0;
+In-process core is a Java 8 API (no Kotlin dependency); the Binder client
+adds an optional Kotlin/Flow facade. Semantic versioning applies;
 breaking changes bump the minor version until 1.0.
 
-## Add it (local composite build; Maven publication is Milestone F-follow-up)
+Two ways in: **embed** `:sdk:api` + a transport in your app (below), or
+**bind the host** with `:sdk:binder` (separate process, no SMS role in
+your app — see the Binder section at the end and `SDK_DESIGN.md`).
+
+## Add it (local composite build; Maven publication still to come)
 ```groovy
 // settings.gradle
 includeBuild('../OpenRCS') {
@@ -30,6 +35,33 @@ if (text != null) client.dispatchReceived(text);
 // send (needs default-SMS role + SEND_SMS):
 client.sendText(SubscriptionManager.getDefaultSmsSubscriptionId(), threadId, address, body);
 ```
+
+## MMS and groups (in-process)
+```java
+MmsClient mms = new MmsClient(new AndroidMmsSender(context)); // transport:sms AAR
+mms.sendMultimedia(subId, conversationId, to, text, attachment);      // single recipient
+mms.sendMultimedia(subId, conversationId, List.of(a, b), text, attach); // group thread
+client.sendTextGroup(subId, conversationId, List.of(a, b), body);      // SMS fan-out
+```
+Group MMS is one shared-thread provider message (Addr row per recipient);
+group SMS has no group primitive so it fans out one SMS per recipient with
+distinct ids and per-recipient status events.
+
+## Binder client (host process)
+Where the host holds the SMS role and your app is a front-end, use
+`:sdk:binder` (AAR). Same model types, typed results, coroutines/Flow:
+
+```kotlin
+val messaging = HostMessagingFlowClient(context)
+messaging.connect()                       // throws SecurityException on denial
+messaging.events.collect { event -> /* TextReceived, MultimediaReceived, SendStatus */ }
+val id = messaging.sendText(subId, "", "+64210000000", "Hello!")
+val convs = messaging.listConversations() // ConversationSummary
+```
+
+The host gates calls with signature permissions (`BIND_HOST_SEND` /
+`BIND_HOST_READ`, legacy `BIND_HOST`) plus a per-package consent grant.
+API reference (API v3), scopes and compatibility rules: `docs/SDK_DESIGN.md`.
 
 ## RCS
 ```java
