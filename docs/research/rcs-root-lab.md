@@ -168,6 +168,17 @@ adb shell cmd phone ims set-ims-service -s 0 -d -f 2 ""
 the carrier-override variant using `overrideCarrierService`.)
 Then re-probe `isSupported`/`createSipDelegate`.
 
+Omen from static reading: `SecImsService.getImsServiceCapabilities()`
+returns `2L` (= `ImsService.CAPABILITY_SIP_DELEGATE_CREATION`),
+`SecImsService.querySupportedImsFeatures()` lists `(0,2)` and
+`(1,2)` (feature 2 = RCS), and `RcsFeatureManager.getSipTransport()`
+only checks `isImsServiceCapable(2L)` before asking the bound
+service for `getSipTransport()`. So the Samsung stack may be
+ready for `SipDelegateManager` once resolution stops pointing at
+the absent `com.google.android.ims`. Still unproven; stage 4
+(one SIP MESSAGE) only after `createSipDelegate` returns
+`onCreated`.
+
 ### Phone state when maintainer unplugged it (2026-12-27 ~17:00)
 Lab mounts + role were still active when the phone went away
 (last probe left default SMS = `org.openrcs.messenger`; bind
