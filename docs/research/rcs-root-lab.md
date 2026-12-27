@@ -179,6 +179,77 @@ the absent `com.google.android.ims`. Still unproven; stage 4
 (one SIP MESSAGE) only after `createSipDelegate` returns
 `onCreated`.
 
+## Final result (2026-12-28): AOSP SipDelegate is unsupported by Samsung's ImsService
+
+Phone rebooted overnight, so the 2026-12-27 rig was re-applied
+from `tools/rcs-lab` after re-running the DirtyFrag exploit.
+Baseline matched the earlier run: priv-app + permissions granted,
+`isSupported=false`, `createSipDelegate` code 2 "This subscription
+does not support RCS".
+
+Step 1 — device override for the RCS feature (shell):
+`adb shell cmd phone ims set-ims-service -s 0 -d -f 2 com.sec.imsservice`
+(from adb shell; shell UID + MODIFY_PHONE_STATE path accepted;
+`get-ims-service -s 0 -d -f 2` then prints `com.sec.imsservice`).
+Result: the error moved forward to
+`The requested operation is not supported for subId 1 (code: 2)`
+= `getRcsFeatureController` saw `mRcsService.getFeatureController`
+null. Static cause: `TelephonyRcsService.updateSupportedFeatures`
+only adds `SipTransportController` when carrier config
+`ims.ims_single_registration_required_bool=true` (Spark config is
+false, and presence/sip-options flags are false too), so no
+feature is active and no controller is stored.
+
+Step 2 — `cmd phone cc set-value` is denied on user builds
+(`cc: Permission denied.`, uid/IS_USER gate). Instead
+`SipLabActivity` (v0.3.0) was extended with
+`--ez override_single_reg true`: a transient
+`ICarrierConfigLoader.overrideConfig(subId, bundle, false)` with
+both `config_ims_rcs_package_override_string=com.sec.imsservice`
+and `ims.ims_single_registration_required_bool=true`, cleared at
+probe end. Config reads confirmed both values took effect.
+
+Result: error moved again to
+`The ImsService is not currently available for subid 1, please
+try again (code: 1)` (`getRcsFeatureController`: associated
+subId mismatch). Logcat showed the real wall:
+
+```
+SecImsService: querySupportedImsFeatures
+ImsService: createRcsFeatureInternal: null feature returned.
+ImsServiceController: addImsFeatureBinder: null IInterface reported for RCS
+ImsFeatureBinderRepo: [0] removeConnection, type=RCS
+ImsRcsController: getRcsFeatureController: service unavailable on slot 0 for subId 1
+RcsFeatureController: destroy: slotId=0
+```
+
+Same on slot 1 / subId 7 after applying the same overrides.
+Static confirmation: `android.telephony.ims.ImsService.
+createRcsFeatureForSubscription(slot, sub)` calls the deprecated
+`createRcsFeature(slot)`, whose base implementation returns
+`null`. Samsung's `SecImsService` overrides MmTel methods and has
+its own Samsung `getSipTransport(int)` SDK hook, but does **not**
+override `createRcsFeature`. So although Samsung's service lists
+RCS in `querySupportedImsFeatures()` and advertises capability
+bit `2L`, the AOSP RCS feature binder is never created.
+
+### Verdict
+The `SipDelegateManager` path (feasibility B) is not available on
+stock Samsung IMS, regardless of privilege: Samsung's IMS service
+is MmTel-only on the AOSP `RcsFeature` interface. Even a
+priv-app/root build on this phone cannot get a SIP delegate.
+This route needs a vendor/ROM IMS service that implements the
+AOSP `RcsFeature`/`SipTransport` contract (or a different OEM
+stack) — on this S23 it is dead. Stage 4 (SIP MESSAGE attempt)
+was not reached and should not be attempted on this stack.
+
+Teardown 2026-12-28: device overrides cleared with empty packages
+(`get-ims-service` empty), `device-cleanup.sh` ran (priv 220 /
+perm 334, role = Google Messages, 0 lab mounts), framework
+restarted so PM dropped the staged package; `hidden_api_policy`
+deleted, `stayon` off. Temp root (DirtyFrag) remains active until
+the next reboot.
+
 ### Phone state when maintainer unplugged it (2026-12-27 ~17:00)
 Lab mounts + role were still active when the phone went away
 (last probe left default SMS = `org.openrcs.messenger`; bind

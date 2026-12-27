@@ -16,11 +16,12 @@ Public repo: https://github.com/blazebsc/OpenRCS (GPL-3.0-only).
   — NZ has no carrier ACS; Google route blocked upstream);
   SDK reports RCS honestly unavailable until a revisit trigger fires.
 - Root lab (lab-only): priv-app staging via bind mounts worked
-  (`tools/rcs-lab/`, `docs/research/rcs-root-lab.md`); Android's
-  permission gate cleared but Spark carrier config resolves RCS to
-  the absent `com.google.android.ims`, so `SipDelegateManager`
-  still reports "does not support RCS". Next lever + phone state
-  notes in the lab doc.
+  (`tools/rcs-lab/`, `docs/research/rcs-root-lab.md`); Android
+  permission + config gates cleared, but Samsung's IMS service
+  never implements AOSP `createRcsFeature` (`null feature returned`),
+  so `SipDelegateManager` is unreachable on stock Samsung even
+  with root. Route B needs a vendor/ROM IMS stack that implements
+  the AOSP RCS feature.
 - `docs/research/feasibility.md` — verdicts: A NO-GO (binary-verified), B NO-GO
   (CONDITIONAL for system images), C CONDITIONAL GO, D GO.
 - `docs/research/existing-projects.md` — rust stack audit, rcsjta, QUIK seam.

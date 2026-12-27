@@ -43,6 +43,12 @@ spike; existing device/carrier evidence was re-checked.
 Unchanged from feasibility.md: `PERFORM_IMS_SINGLE_REGISTRATION`
 and `ACCESS_RCS_USER_CAPABILITY_EXCHANGE` are internal|role —
 system package + SMS role. Requires ROM/OEM integration.
+2026-12-28 root-lab update (research/rcs-root-lab.md): even with
+root + priv-app + all permissions + forced config, the Samsung
+S23 stack returns `createRcsFeatureInternal: null feature returned`
+(`SecImsService` does not implement AOSP `createRcsFeature`). So
+route B is dead on stock Samsung regardless of privilege; it needs
+a ROM/OEM ImsService that implements the AOSP `RcsFeature` binder.
 
 ## GrapheneOS watch
 `origin/main` re-fetched 2026-12-27: new commits `6a435806` (R8

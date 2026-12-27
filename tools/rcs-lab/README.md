@@ -60,19 +60,37 @@ sleep 5
 adb shell su -M -c 'settings delete global hidden_api_policy; cat /data/user/0/org.openrcs.messenger/files/sip-lab-result.txt'
 ```
 
-Expected (as of 2026-12-27): `isSupported=false` and
+Expected baseline (2026-12-27): `isSupported=false` and
 `createSipDelegate` throws `ImsException: This subscription does not
 support RCS (code: 2)` because Spark's carrier config resolves the RCS
-IMS package to `com.google.android.ims` (not installed). Next step:
+IMS package to `com.google.android.ims` (not installed).
+
+Steps 6–7 (run 2026-12-28, led to the terminal negative result):
 
 ```sh
-# 6. Next lever: override the DEVICE IMS service for the RCS feature
-#    (shell-only binder method; run from adb shell without su)
+# 6. DEVICE IMS override for the RCS feature (run from adb shell, not su)
 adb shell cmd phone ims set-ims-service -s 0 -d -f 2 com.sec.imsservice
 adb shell cmd phone ims get-ims-service -s 0 -d -f 2
-# rerun step 5; then clear (empty package) or reboot
+
+# 7. Re-run the probe with the transient carrier-config override that
+#    makes TelephonyRcsService create the controller; v0.3.0 extra:
+adb shell su -M -c 'settings put global hidden_api_policy 0; am start -n org.openrcs.messenger/.SipLabActivity --ei sub_id 1 --es override_rcs com.sec.imsservice --ez override_single_reg true'
+sleep 8
+adb shell su -M -c 'cat /data/user/0/org.openrcs.messenger/files/sip-lab-result.txt'
+adb shell logcat -d | grep -E 'createRcsFeatureInternal|addImsFeatureBinder'
+
+# 8. Clear the device overrides
 adb shell cmd phone ims set-ims-service -s 0 -d -f 2 ""
+adb shell cmd phone ims set-ims-service -s 1 -d -f 2 ""
 ```
+
+Result on SM-S911B (2026-12-28): `createRcsFeatureInternal: null
+feature returned` / `addImsFeatureBinder: null IInterface reported for
+RCS` — Samsung's `SecImsService` never implements the AOSP
+`createRcsFeature`, so `SipDelegateManager` cannot work on stock
+Samsung even privileged. The AOSP route needs a ROM/OEM IMS service
+that implements the AOSP `RcsFeature` binder. Details in
+`docs/research/rcs-root-lab.md`.
 
 ## Teardown / rollback
 

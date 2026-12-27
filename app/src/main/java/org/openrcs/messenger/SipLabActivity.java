@@ -56,13 +56,17 @@ public class SipLabActivity extends Activity {
         append("perm MODIFY_PHONE_STATE=" + hasPerm("android.permission.MODIFY_PHONE_STATE"));
 
         boolean overrideApplied = false;
-        if (getIntent().hasExtra("override_rcs")) {
-            String pkg = getIntent().getStringExtra("override_rcs");
+        String pkg = getIntent().getStringExtra("override_rcs");
+        boolean singleReg = getIntent().getBooleanExtra("override_single_reg", false);
+        if (pkg != null || singleReg) {
             try {
-                applyCarrierOverride(subId, pkg);
-                overrideApplied = pkg != null;
-                append("carrier override applied pkg=" + pkg + " (waiting for config propagation)");
+                applyCarrierOverride(subId, pkg, singleReg);
+                overrideApplied = true;
+                append("carrier override applied pkg=" + pkg + " single_reg=" + singleReg
+                        + " (waiting for config propagation)");
                 Thread.sleep(2500);
+                append("cfg rcs_pkg=" + carrierConfigString(subId, "config_ims_rcs_package_override_string"));
+                append("cfg single_reg=" + carrierConfigBool(subId, "ims.ims_single_registration_required_bool"));
             } catch (Throwable t) {
                 append("carrier override failed " + describe(t));
             }
@@ -167,7 +171,7 @@ public class SipLabActivity extends Activity {
         }
         if (overrideApplied) {
             try {
-                applyCarrierOverride(subId, null);
+                applyCarrierOverride(subId, null, false);
                 append("carrier override cleared");
                 Thread.sleep(1500);
             } catch (Throwable t) {
@@ -180,10 +184,11 @@ public class SipLabActivity extends Activity {
 
     /**
      * Transient carrier-config override via ICarrierConfigLoader
-     * binder (reflection, hidden API). pkg=null clears overrides.
-     * Non-persistent: applies to in-memory override config only.
+     * binder (reflection, hidden API). pkg=null && !singleReg clears
+     * overrides (null bundle replaces the override slot).
+     * Non-persistent: in-memory override config only.
      */
-    private void applyCarrierOverride(int subId, String pkg) throws Exception {
+    private void applyCarrierOverride(int subId, String pkg, boolean singleReg) throws Exception {
         android.os.IBinder binder = (android.os.IBinder) Class.forName("android.os.ServiceManager")
                 .getMethod("getService", String.class).invoke(null, "carrier_config");
         if (binder == null) {
@@ -194,13 +199,38 @@ public class SipLabActivity extends Activity {
         Object loader = stubClass.getMethod("asInterface", android.os.IBinder.class)
                 .invoke(null, binder);
         android.os.PersistableBundle bundle = null;
-        if (pkg != null) {
+        if (pkg != null || singleReg) {
             bundle = new android.os.PersistableBundle();
-            bundle.putString("config_ims_rcs_package_override_string", pkg);
+            if (pkg != null) {
+                bundle.putString("config_ims_rcs_package_override_string", pkg);
+            }
+            if (singleReg) {
+                bundle.putBoolean("ims.ims_single_registration_required_bool", true);
+            }
         }
         loaderClass.getMethod("overrideConfig", int.class,
                         android.os.PersistableBundle.class, boolean.class)
                 .invoke(loader, subId, bundle, false);
+    }
+
+    private String carrierConfigString(int subId, String key) {
+        try {
+            android.os.PersistableBundle cfg = getSystemService(android.telephony.CarrierConfigManager.class)
+                    .getConfigForSubId(subId);
+            return cfg == null ? "null" : String.valueOf(cfg.getString(key));
+        } catch (SecurityException e) {
+            return "denied";
+        }
+    }
+
+    private boolean carrierConfigBool(int subId, String key) {
+        try {
+            android.os.PersistableBundle cfg = getSystemService(android.telephony.CarrierConfigManager.class)
+                    .getConfigForSubId(subId);
+            return cfg != null && cfg.getBoolean(key, false);
+        } catch (SecurityException e) {
+            return false;
+        }
     }
 
     private boolean hasPerm(String permission) {

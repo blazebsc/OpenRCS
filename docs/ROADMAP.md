@@ -106,11 +106,12 @@ Decide the transport route with evidence, timeboxed:
 - Publication: DONE 2026-12-26 — public at
   https://github.com/blazebsc/OpenRCS (history scrubbed for
   personal numbers pre-push; GPL-3.0 text + headers in place).
-- Root lab (optional, lab-only): stages 1–3 run 2026-12-27 on
-  the S23 (bind-mounted priv-app + grants worked; SipDelegate
-  still refused: carrier config resolves RCS to absent
-  `com.google.android.ims`). Next step + state in
-  `research/rcs-root-lab.md`. Not a shipping path.
+- Root lab (lab-only): completed 2026-12-28 — conclusion:
+  Samsung's stock `SecImsService` does not implement AOSP
+  `createRcsFeature` (returns null), so `SipDelegateManager` is
+  unreachable on this phone even with root/priv-app. Route B
+  needs an OEM/ROM IMS stack that implements the AOSP RCS
+  feature; dead on stock Samsung. Details: `research/rcs-root-lab.md`.
 
 ## Explicitly not goals
 - Building/maintaining forks of Fossify/QUIK/GrapheneOS for their
