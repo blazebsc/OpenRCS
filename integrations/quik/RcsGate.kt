@@ -1,11 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-only
 /*
  * Copyright (C) 2026 OpenRCS contributors
  *
  * This file is part of the OpenRCS QUIK integration, intended to live in the
  * QUIK tree (data module). It calls QUIK and OpenRCS SDK APIs and is therefore
- * distributed under the same terms as QUIK: GNU General Public License v3.0
- * or later. See QUIK's LICENSE. (Project-wide licence is GPL-3.0-only
- * since 2026-12-24; this note originally guarded an Apache core.)
+ * distributed under the same terms as QUIK: GNU General Public License v3.0.
+ * See QUIK's LICENSE.
  */
 package dev.octoshrimpy.quik.repository
 

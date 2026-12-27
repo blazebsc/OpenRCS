@@ -31,12 +31,12 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Binder host (v1): exposes the in-process SMS/MMS clients to other
- * apps over IOpenRcsHost. Guarded by the signature permission
- * org.openrcs.messenger.BIND_HOST (manifest + per-call check):
- * only same-signed callers connect. Per-app consent allowlist is
- * the next hardening step (see docs/SECURITY.md TODO) — this v1
- * deliberately does not expose provider rows or history.
+ * Binder host (API v3): exposes the in-process SMS/MMS clients to
+ * other apps over IOpenRcsHost. Guarded by per-method signature
+ * permissions (BIND_HOST_SEND / BIND_HOST_READ, legacy BIND_HOST
+ * grants both) plus a per-package consent allowlist (system apps
+ * bypass) — see docs/SECURITY.md. History is served through the
+ * scoped query methods only; no raw provider/database access.
  *
  * Inbound SMS forwarding: SmsDeliverReceiver dispatches to
  * SmsClient listeners; the forwarder below rebroadcasts to Binder

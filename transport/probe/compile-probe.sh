@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # The probe now lives in the app module and is verified by the AGP build.
 # Kept as a pointer; use: ./gradlew :app:assembleDebug
 set -eu
