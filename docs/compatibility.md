@@ -1,8 +1,10 @@
 # Device & carrier compatibility
 
 ## Lab status
-C0 presence run completed 2026-10-14 on SM-S911B (Android 16, Spark NZ +
-Skinny SIMs, MCC/MNC 530/05). Provisioning/send attempts still open.
+Latest state: 2026-12-28 (SM-S911B, Android 17, Spark NZ + Skinny,
+530/05). Entries below are date-stamped; later sections supersede
+earlier notes (see the 2026-12 re-verification sections and
+`research/rcs-root-lab.md`).
 
 ## On-device findings (Galaxy S23, read-only probe + adb)
 | Check | Result |
@@ -19,19 +21,19 @@ Skinny SIMs, MCC/MNC 530/05). Provisioning/send attempts still open.
 ## Android
 | Surface | Requirement | Status |
 |---|---|---|
-| SMS send/receive, default-SMS role | RoleManager SMS role, user-granted | Implemented, compiles; device run pending |
-| MMS read/display | provider read | Implemented via provider; device run pending |
+| SMS send/receive, default-SMS role | RoleManager SMS role, user-granted | Implemented + device-verified (send/receive; delivery-receipt plumbed, carrier DR not observed) |
+| MMS read/display | provider read | Implemented via provider; displayed |
 | MMS send | SmsManager.sendMultimediaMessage + SMS role | Implemented (`MmsComposer` + `AndroidMmsSender`, unit-tested). On-device attempt 2026-12-24: Samsung provider rejected the global part Uri (`content://mms/part`); fixed to per-message Uri `content://mms/{id}/part` (AOSP PduPersister form) + partial-row cleanup, From-token addr row, and `v=18` — attempts 2–3 still `MMS_ERROR_IO_ERROR` in ~110 ms (traced through Samsung MmsService code). With persister-faithful headers added (`tr_id`, `ct_cls`, SMIL seq=-1, named SMIL part), Spark→Skinny send **verified 2026-12-24**: `RESULT_OK` after ~2.4 s, row in sent box. Inbox delivery to the second SIM not observed within minutes (async). See `research/mms-send.md` |
-| `RcsUceAdapter` / `SipDelegate` | privileged preinstall + SMS role | Blocked for Play-store apps (feasibility B) |
+| `RcsUceAdapter` / `SipDelegate` | privileged preinstall + SMS role | Blocked for Play-store apps (feasibility B). 2026-12-28 root lab: Samsung `SecImsService` returns no AOSP `RcsFeature` (`createRcsFeatureInternal: null feature returned`) → unreachable even privileged; see `research/rcs-root-lab.md` |
 | Carrier Services Jibe IPC | Messages UID + Google signature | Closed to third parties (reverse-engineering.md) |
 | Messages external send API | Samsung/Google signature | Closed to third parties, needs Messages installed |
 
 ## Carriers (NZ)
 | Carrier | RCS core of its own | Path |
 |---|---|---|
-| Spark | UNVERIFIED (reports: none; RCS via Google infra) | C0 probe must confirm |
-| One NZ | UNVERIFIED (same) | C0 probe must confirm |
-| 2degrees | UNVERIFIED (same) | C0 probe must confirm |
+| Spark | none found: no ACS URL in Android config or Apple bundle (2026-12-25) | RCS arrives via Google infra |
+| One NZ | not tested | — |
+| 2degrees | not tested | — |
 
 If no NZ carrier exposes an IMS RCS core, approach C is NO-GO in NZ and the
 app remains an honest SMS/MMS client with a documented reason (the SDK
@@ -40,8 +42,8 @@ reports it via `BackendReport.rcsDetail()`).
 ## Live device log (2026-10-14)
 - SMS send via OpenRCS: VERIFIED end-to-end (compose → SDK → radio
   RESULT_OK → provider write → renders; arrives as normal SMS).
-- SMS receive path: implemented (SMS_DELIVER → persist → dispatch); live
-  inbound test pending.
+- SMS receive path: implemented; inbound verified later on-device
+  (SMS_DELIVER → persist → dispatch over Binder, 2026-12-25).
 - RCS via Google Messages: VERIFIED working on this device/carrier by user
   report (2026-10-14, Spark NZ SIM, message showed Delivered in Messages).
   Route is Messages-internal (no Carrier Services package, no Jibe process on

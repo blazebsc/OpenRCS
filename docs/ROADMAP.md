@@ -14,8 +14,8 @@ without Google Messages or Play Services as a hard dependency.
   bound client; 180 s recency guard).
 - Binder host complete-enough v1: scoped permissions, consent
   allowlist + grant UI, history queries — all device-tested.
-- Kotlin/Flow client wrapper compile-verified (device exercise
-  pending a Kotlin consumer).
+- Kotlin/Flow client wrapper device-exercised (FlowSampleActivity:
+  connect, list, and events from a live SMS, 2026-12-25).
 - AAR packaging: `transport:sms` + `sdk:binder` android-libraries.
 - GPL-3.0-only licence, research docs (feasibility, REA, compat).
 
@@ -65,13 +65,13 @@ which RCS via `SipDelegateManager` will require regardless.
 The Binder contract is shared by both shapes (direct in-process
 calls behind the same interfaces when embedded).
 
-## Binder host v1: DONE (2026-12-25, IPC device-proven)
+## Binder host: DONE (API v3; device-proven 2026-12-25/26)
 `:sdk:binder` AIDL + Java client, permissioned `HostService`,
 sample rewired as proof. See `research/binder-host.md`,
-`SECURITY.md`, `SDK_DESIGN.md`. All hardening items from the
-original v1 list are done (consent, denial tests, scopes,
-history queries, grant UI); Kotlin/Flow wrapper exists but is
-compile-verified only until a Kotlin consumer exercises it.
+`SECURITY.md`, `SDK_DESIGN.md`. All hardening items are done
+(consent, denial tests, scopes, history queries, grant UI,
+group APIs v2/v3); Kotlin/Flow wrapper device-exercised via
+`FlowSampleActivity`.
 
 ## RCS bounded spike: DECIDED 2026-12-25 — no-go/blocked, triggers set
 See `research/rcs-spike-decision.md`. NZ direct-carrier route

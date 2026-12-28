@@ -25,11 +25,11 @@
   `run-as … cp` a prefs XML with
   `<boolean name="PKG" value="true"/>`, restart host) allows
   the same client. System/updated-system apps bypass (ROM
-  shape). Grant UI still TODO.
+  shape).
 - Grant UI: host `MainActivity` lists consented packages
-  and grants/revokes by package name (same prefs; onCreate
-  render verified in logcat 2026-12-25, tap-flow needs an
-  unlocked device). Debug run-as seeding still works.
+  and grants/revokes by package name (same prefs; render and
+  revoke/grant tap flow verified on-device 2026-12-25).
+  Debug run-as seeding still works.
 
 ## In-process SDK (`sdk:api` + transports)
 - Same-process trust only: linking the module is the trust

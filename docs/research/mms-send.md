@@ -4,7 +4,7 @@ Question: can a default-SMS-role app send MMS on stock Samsung (S23,
 Android 17) from a normal installed APK — no root, no priv-app, no
 hand-rolled carrier HTTP?
 
-## Verdict: GO (provider-row route), implementation pending device test
+## Verdict: GO — implemented and device-verified (send 2026-12-24; group MMS 2026-12-26)
 
 ## Verified facts
 
